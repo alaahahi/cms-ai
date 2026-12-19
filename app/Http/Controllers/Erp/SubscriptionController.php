@@ -9,7 +9,6 @@ use App\Models\Profile;
 use App\Models\Subscription;
 use App\Services\WhatsApp\WhatsAppService;
 use App\Models\AppSettings;
-use Illuminate\Support\Arr;
 use App\Support\CardNumber;
 use App\Services\Appointment\ErpAppointmentService;
 use App\Services\Subscription\SubscriptionService;
@@ -126,7 +125,8 @@ class SubscriptionController extends Controller
 
         $profile = $this->subscriptions->createFromLegacyPayload($data);
         $subscription = $this->subscriptions->findByCardNumber($profile->card_number);
-        $subscription?->update(['purchase_date' => $data['purchase_date'] ?? today()->toDateString(), 'end_date' => $data['end_date'] ?? AppSettings::cardExpiry()]);
+        // تاريخ البطاقة هو تاريخ الشراء، والصلاحية موحّدة من الإعدادات
+        $subscription?->update(['purchase_date' => $data['card_date'] ?? today()->toDateString(), 'end_date' => AppSettings::cardExpiry()]);
 
         $number = $subscription->subscription_number ?? $profile->card_number;
         $wa = $request->boolean('send_wa')
@@ -145,8 +145,8 @@ class SubscriptionController extends Controller
 
         $data = $request->validated();
         $this->subscriptions->updateFromPayload($subscription, $data);
-        if ($dates = array_filter(Arr::only($data, ['purchase_date', 'end_date']))) {
-            $subscription->refresh()->update($dates);
+        if (! empty($data['card_date'])) {
+            $subscription->refresh()->update(['purchase_date' => $data['card_date']]);
         }
 
         return redirect()

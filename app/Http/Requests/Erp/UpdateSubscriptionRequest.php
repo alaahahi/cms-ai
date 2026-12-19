@@ -56,8 +56,6 @@ class UpdateSubscriptionRequest extends FormRequest
                     }),
             ],
             'card_date' => 'nullable|date',
-            'purchase_date' => 'nullable|date',
-            'end_date' => 'nullable|date',
             'address' => 'nullable|string',
             'family_name' => 'nullable|string',
             'status' => 'nullable|string|in:pending,active,expired,cancelled',

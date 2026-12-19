@@ -17,7 +17,7 @@ class CardEntryTest extends BaselineTestCase
         $card = ['name' => 'أحمد علي', 'phone_number' => '07701234567'];
 
         $this->post('/erp/subscriptions', $card + ['card_number' => 'AB12'])->assertSessionHasErrors('card_number');
-        $this->post('/erp/subscriptions', $card + ['card_number' => '٥٥٠١', 'card_date' => '2026-11-01', 'purchase_date' => '2026-10-30'])
+        $this->post('/erp/subscriptions', $card + ['card_number' => '٥٥٠١', 'card_date' => '2026-11-01', 'end_date' => '2030-01-01'])
             ->assertSessionHasNoErrors();
 
         $this->post('/erp/subscriptions', ['name' => 'x', 'phone_number' => '123456', 'card_number' => '77'])->assertSessionHasErrors('phone_number');
@@ -26,7 +26,7 @@ class CardEntryTest extends BaselineTestCase
 
         $saved = Subscription::where('subscription_number', '5501')->firstOrFail();
         $this->assertSame('2026-11-01', $saved->start_date->format('Y-m-d'));
-        $this->assertSame('2026-10-30', $saved->purchase_date->format('Y-m-d'));
+        $this->assertSame('2026-11-01', $saved->purchase_date->format('Y-m-d'));
 
         $this->assertSame('2027-12-31', $saved->end_date->format('Y-m-d'));
         $this->assertSame('7701234567', $saved->phone_number);
@@ -37,6 +37,10 @@ class CardEntryTest extends BaselineTestCase
         $this->put("/erp/subscriptions/{$saved->id}", $card + ['card_number' => '5501', 'card_date' => '2026-11-05'])
             ->assertSessionHasNoErrors();
         $this->assertSame('2026-11-05', $saved->fresh()->start_date->format('Y-m-d'));
-        $this->assertSame('2026-10-30', $saved->fresh()->purchase_date->format('Y-m-d'));
+        $this->assertSame('2026-11-05', $saved->fresh()->purchase_date->format('Y-m-d'));
+
+        // تغيير الصلاحية من الإعدادات يشمل البطاقات الحالية
+        $this->post('/settings/card', ['card_price' => 75000, 'card_expiry_date' => '2028-06-30'])->assertSessionHasNoErrors();
+        $this->assertSame('2028-06-30', $saved->fresh()->end_date->format('Y-m-d'));
     }
 }

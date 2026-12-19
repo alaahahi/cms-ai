@@ -1,16 +1,30 @@
+import { activeGroup, isCurrent, safeRoute } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
 import { CheckCircle2, Inbox } from 'lucide-react';
 import { ButtonHTMLAttributes, ComponentType, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, forwardRef } from 'react';
 
 export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
+    const tabs = activeGroup()?.items ?? [];
+
     return (
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
-                {subtitle && <p className="text-muted mt-1 text-sm">{subtitle}</p>}
+        <div className="mb-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
+                    {subtitle && <p className="text-muted mt-2 text-sm">{subtitle}</p>}
+                </div>
+                {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
             </div>
-            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+            {tabs.length > 1 && (
+                <nav className="bg-surface shadow-card mt-4 inline-flex max-w-full gap-1 overflow-x-auto rounded-full p-1.5">
+                    {tabs.map((tab) => (
+                        <Link key={tab.route} href={safeRoute(tab.route)} aria-current={isCurrent(tab) ? 'page' : undefined} className={cn('rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition', isCurrent(tab) ? 'bg-navy text-white' : 'text-muted hover:text-ink')}>
+                            {tab.title}
+                        </Link>
+                    ))}
+                </nav>
+            )}
         </div>
     );
 }

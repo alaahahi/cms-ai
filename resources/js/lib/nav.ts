@@ -20,7 +20,8 @@ export const NAV_GROUPS: NavGroup[] = [
         title: 'المواعيد',
         icon: CalendarDays,
         items: [
-            { title: 'الحجوزات', route: 'erp.appointments.index' },
+            { title: 'التقويم', route: 'erp.appointments.index' },
+            { title: 'القادمة', route: 'erp.appointments.upcoming' },
             { title: 'حجز موعد', route: 'erp.appointments.create' },
         ],
     },
@@ -51,7 +52,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { title: 'دوام الأطباء', route: 'erp.doctor-shifts.index' },
         ],
     },
-    { key: 'settings', title: 'الإعدادات', icon: Settings, items: [{ title: 'سعر البطاقة والإعدادات', route: 'settings' }, { title: 'الواتساب', route: 'erp.whatsapp.index' }] },
+    { key: 'settings', title: 'الإعدادات', icon: Settings, items: [{ title: 'سعر البطاقة والإعدادات', route: 'settings' }, { title: 'الواتساب', route: 'erp.whatsapp.index' }, { title: 'الصيانة واللوج', route: 'erp.maintenance.index' }] },
 ];
 
 export function safeRoute(name: string, params?: unknown) {

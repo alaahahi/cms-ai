@@ -36,6 +36,7 @@ export default function SettingsIndex({
                     className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]"
                     onSubmit={(e) => {
                         e.preventDefault();
+                        if (card.data.card_expiry_date && card.data.card_expiry_date !== (cardExpiry || '') && !window.confirm(`تاريخ الصلاحية ${card.data.card_expiry_date} سيطبَّق على كل البطاقات الحالية. متابعة؟`)) return;
                         card.post(route('settings.card'), { preserveScroll: true });
                     }}
                 >

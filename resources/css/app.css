@@ -3,16 +3,17 @@
 @theme {
     --font-sans: 'Urbanist', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
 
-    --color-canvas: #dfe8e7;
-    --color-shell: #f4f8f7;
+    --color-canvas: #2a8f92;
+    --color-shell: #f3f6f7;
+    --color-panel: #ecf8f8;
     --color-surface: #fdfefe;
     --color-ink: #10212a;
     --color-muted: #5b6b73;
     --color-line: #e0e9e8;
-    --color-navy: #1f3a4a;
-    --color-rail: #4f6b7c;
+    --color-navy: #17706f;
+    --color-rail: #155f64;
     --color-mint: #d8f5ee;
-    --color-teal: #1f7a68;
+    --color-teal: #1b7a78;
 
     --shadow-card: 0 1px 2px rgb(16 33 42 / 0.04), 0 8px 24px -16px rgb(16 33 42 / 0.18);
 }
@@ -22,7 +23,7 @@
         border-color: var(--color-line);
     }
     body {
-        background: var(--color-canvas);
+        background: linear-gradient(135deg, #5f9a84 0%, var(--color-canvas) 40%, #2b929b 75%, #3f8a78 100%) fixed;
         color: var(--color-ink);
         font-family: var(--font-sans);
         -webkit-font-smoothing: antialiased;

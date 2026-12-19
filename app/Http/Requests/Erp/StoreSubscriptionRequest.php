@@ -50,8 +50,6 @@ class StoreSubscriptionRequest extends FormRequest
             ],
             'card_id' => 'nullable|integer|exists:card,id',
             'card_date' => 'nullable|date',
-            'purchase_date' => 'nullable|date',
-            'end_date' => 'nullable|date',
             'address' => 'nullable|string',
             'send_wa' => 'nullable|boolean',
             'wa_message' => 'nullable|string|max:2000',

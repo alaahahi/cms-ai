@@ -1,5 +1,5 @@
 import { ModalFooter } from '@/Components/hc/modal';
-import { Field, SelectField, ToolbarButton } from '@/Components/hc/ui';
+import { Field, SelectField, TextAreaField, ToolbarButton } from '@/Components/hc/ui';
 import WhatsAppField from '@/Components/hc/whatsapp-field';
 import { onlyDigits, phoneDigits } from '@/lib/utils';
 import { type FormEvent } from 'react';
@@ -11,8 +11,6 @@ type Data = {
     phone_number: string;
     card_number: string;
     card_date: string;
-    purchase_date: string;
-    end_date: string;
     family_name: string;
     address: string;
     status: string;
@@ -34,6 +32,7 @@ export default function CardForm({
     onCancel,
     recentAddresses = [],
     onSendWa,
+    expiry,
 }: {
     data: Data;
     errors: Partial<Record<keyof Data, string>>;
@@ -48,6 +47,7 @@ export default function CardForm({
     onCancel: () => void;
     recentAddresses?: string[];
     onSendWa: (send: boolean) => void;
+    expiry?: string | null;
 }) {
     const steps = [
         { label: 'الاسم', done: !!data.name.trim() },
@@ -86,47 +86,29 @@ export default function CardForm({
                 </div>
             </div>
 
-            <div>
-                <Field
-                    label="رقم البطاقة *"
-                    inputMode="numeric"
-                    dir="ltr"
-                    value={data.card_number}
-                    onChange={(e) => set('card_number', onlyDigits(e.target.value))}
-                    error={cardError || errors.card_number}
-                    required
-                />
-                <p aria-live="polite" className="mt-1 text-xs">
-                    {checking ? <span className="text-muted">جارِ الفحص…</span> : cardOk ? <span className="text-teal">الرقم متاح ✓</span> : null}
-                </p>
-                {holder && (
-                    <div className="mt-1 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm">
-                        <p className="font-semibold text-red-700">هذه البطاقة مدخلة باسم: {holder.name || 'بدون اسم'}</p>
-                        <p className="text-muted mt-1">
-                            {[holder.phone, holder.address, holder.date && `تاريخها ${holder.date}`].filter(Boolean).join(' · ')}
-                        </p>
-                    </div>
-                )}
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
-                <Field label="تاريخ البطاقة" type="date" value={data.card_date} onChange={(e) => set('card_date', e.target.value)} error={errors.card_date} />
-                <Field label="تاريخ الشراء" type="date" value={data.purchase_date} onChange={(e) => set('purchase_date', e.target.value)} error={errors.purchase_date} />
-                <Field label="تاريخ الصلاحية" type="date" value={data.end_date} onChange={(e) => set('end_date', e.target.value)} error={errors.end_date} />
-            </div>
-
-            {statusOptions && (
-                <SelectField label="الحالة" value={data.status} onChange={(e) => set('status', e.target.value)}>
-                    {statusOptions.map((s) => (
-                        <option key={s.value} value={s.value}>
-                            {s.label}
-                        </option>
-                    ))}
-                </SelectField>
-            )}
-
-            <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="أفراد العائلة" value={data.family_name} onChange={(e) => set('family_name', e.target.value)} placeholder="أحمد، فاطمة" />
+            <div className="grid items-start gap-3 sm:grid-cols-2">
+                <div>
+                    <Field
+                        label="رقم البطاقة *"
+                        inputMode="numeric"
+                        dir="ltr"
+                        value={data.card_number}
+                        onChange={(e) => set('card_number', onlyDigits(e.target.value))}
+                        error={cardError || errors.card_number}
+                        required
+                    />
+                    <p aria-live="polite" className="mt-1 text-xs">
+                        {checking ? <span className="text-muted">جارِ الفحص…</span> : cardOk ? <span className="text-teal">الرقم متاح ✓</span> : null}
+                    </p>
+                    {holder && (
+                        <div className="mt-1 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm">
+                            <p className="font-semibold text-red-700">هذه البطاقة مدخلة باسم: {holder.name || 'بدون اسم'}</p>
+                            <p className="text-muted mt-1">
+                                {[holder.phone, holder.address, holder.date && `تاريخها ${holder.date}`].filter(Boolean).join(' · ')}
+                            </p>
+                        </div>
+                    )}
+                </div>
                 <div>
                     <Field label="العنوان" value={data.address} onChange={(e) => set('address', e.target.value)} />
                     {recentAddresses.length > 0 && (
@@ -146,6 +128,24 @@ export default function CardForm({
                     )}
                 </div>
             </div>
+
+            <div className="grid items-start gap-3 sm:grid-cols-2">
+                <div>
+                    <Field label="تاريخ البطاقة" type="date" value={data.card_date} onChange={(e) => set('card_date', e.target.value)} error={errors.card_date} />
+                    <p className="text-muted mt-1 text-xs">{expiry ? `تنتهي صلاحيتها ${expiry} (من الإعدادات)` : 'تاريخ الصلاحية يُحدَّد من الإعدادات'}</p>
+                </div>
+                {statusOptions && (
+                    <SelectField label="الحالة" value={data.status} onChange={(e) => set('status', e.target.value)}>
+                        {statusOptions.map((s) => (
+                            <option key={s.value} value={s.value}>
+                                {s.label}
+                            </option>
+                        ))}
+                    </SelectField>
+                )}
+            </div>
+
+            <TextAreaField label="أفراد العائلة" rows={2} value={data.family_name} onChange={(e) => set('family_name', e.target.value)} placeholder="أحمد، فاطمة" />
 
             {!statusOptions && (
                 <WhatsAppField

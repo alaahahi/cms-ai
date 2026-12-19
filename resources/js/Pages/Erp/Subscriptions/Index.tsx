@@ -1,6 +1,7 @@
 import AppLayout from '@/Layouts/app-layout';
 import CardForm, { type Holder } from '@/Components/hc/card-form';
 import BookingForm from '@/Components/hc/booking-form';
+import { LifeCard } from '@/Components/hc/life-card';
 import { Modal } from '@/Components/hc/modal';
 import { Badge, Flash, PageHeader, ToolbarButton } from '@/Components/hc/ui';
 import { Card } from '@/Components/hc/ui';
@@ -89,14 +90,18 @@ export default function SubscriptionsIndex({
     const [holder, setHolder] = useState<Holder | null>(null);
     const [verified, setVerified] = useState('');
     const [busyId, setBusyId] = useState<number | null>(null);
+    const [view, setView] = useState(() => localStorage.getItem('cards-view') || 'cards');
+    const [flippedId, setFlippedId] = useState<number | null>(null);
+    const pickView = (next: string) => {
+        setView(next);
+        localStorage.setItem('cards-view', next);
+    };
 
     const form = useForm({
         name: '',
         phone_number: '',
         card_number: '',
         card_date: today(),
-        purchase_date: today(),
-        end_date: cardExpiry || '',
         address: '',
         family_name: '',
         status: 'active',
@@ -121,7 +126,7 @@ export default function SubscriptionsIndex({
 
     const resetForm = () => {
         form.reset();
-        form.setData({ name: '', phone_number: '', card_number: '', card_date: today(), purchase_date: today(), end_date: cardExpiry || '', address: '', family_name: '', status: 'active', source: 'erp', send_wa: false, wa_message: '' });
+        form.setData({ name: '', phone_number: '', card_number: '', card_date: today(), address: '', family_name: '', status: 'active', source: 'erp', send_wa: false, wa_message: '' });
         form.clearErrors();
         setCardCheckError('');
         setHolder(null);
@@ -141,8 +146,6 @@ export default function SubscriptionsIndex({
             phone_number: item.phone_number || item.legacy_profile?.phone_number || '',
             card_number: cardNumberOf(item),
             card_date: item.start_date || '',
-            purchase_date: item.purchase_date || '',
-            end_date: item.end_date || '',
             address: item.address || item.legacy_profile?.address || '',
             family_name: familyMembersForForm(item),
             status: item.status || 'active',
@@ -273,6 +276,28 @@ export default function SubscriptionsIndex({
         );
     };
 
+    const actionsFor = (item: Sub) =>
+        viewingTrash ? (
+            <ToolbarButton small primary disabled={busyId === item.id} onClick={() => restoreItem(item)}>
+                استعادة
+            </ToolbarButton>
+        ) : (
+            <>
+                <ToolbarButton small onClick={() => { setActiveItem(item); setShowDetails(true); }}>
+                    عرض
+                </ToolbarButton>
+                <ToolbarButton small onClick={() => openEdit(item)}>
+                    تعديل
+                </ToolbarButton>
+                <ToolbarButton small primary onClick={() => openBooking(item)}>
+                    حجز موعد
+                </ToolbarButton>
+                <ToolbarButton small danger disabled={busyId === item.id} onClick={() => confirmDelete(item)}>
+                    حذف
+                </ToolbarButton>
+            </>
+        );
+
     return (
         <AppLayout title="البطاقات">
             <Head title="البطاقات" />
@@ -314,6 +339,16 @@ export default function SubscriptionsIndex({
                     <div className="text-muted text-sm">
                         <span className="text-ink font-bold">{filtered.length}</span> نتيجة
                     </div>
+                    <div className="bg-ink/5 flex rounded-xl p-1">
+                        {[
+                            ['cards', 'بطاقات'],
+                            ['table', 'جدول'],
+                        ].map(([value, label]) => (
+                            <button key={value} type="button" aria-pressed={view === value} onClick={() => pickView(value)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${view === value ? 'bg-surface shadow-sm' : 'text-muted'}`}>
+                                {label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
                 {!subscriptions.length ? (
@@ -327,6 +362,31 @@ export default function SubscriptionsIndex({
                     </div>
                 ) : !filtered.length ? (
                     <div className="px-4 py-10 text-center font-semibold">لا توجد نتائج للبحث</div>
+                ) : view === 'cards' ? (
+                    <div className="grid gap-5 p-4 sm:grid-cols-2 2xl:grid-cols-3">
+                        {filtered.map((item) => (
+                            <div key={item.id} className="space-y-2.5">
+                                <LifeCard
+                                    className="mx-auto max-w-sm"
+                                    flipped={flippedId === item.id}
+                                    onClick={() => setFlippedId((id) => (id === item.id ? null : item.id))}
+                                    card={{
+                                        number: cardNumberOf(item),
+                                        name: subscriberNameOf(item),
+                                        phone: phoneOf(item),
+                                        address: item.address || item.legacy_profile?.address,
+                                        validUntil: item.end_date,
+                                        status: item.status,
+                                        family: familyList(item).map((m) => m.name as string),
+                                    }}
+                                />
+                                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                                    <Badge tone={statusTone(item.status)}>{statusLabel(item.status)}</Badge>
+                                    {actionsFor(item)}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[720px] text-sm">
@@ -354,36 +414,7 @@ export default function SubscriptionsIndex({
                                         </td>
                                         <td className="px-3 py-2.5">
                                             <div className="flex flex-wrap justify-center gap-2">
-                                                {viewingTrash ? (
-                                                    <ToolbarButton
-                                                        small
-                                                        primary
-                                                        disabled={busyId === item.id}
-                                                        onClick={() => restoreItem(item)}
-                                                    >
-                                                        استعادة
-                                                    </ToolbarButton>
-                                                ) : (
-                                                    <>
-                                                        <ToolbarButton small onClick={() => { setActiveItem(item); setShowDetails(true); }}>
-                                                            عرض
-                                                        </ToolbarButton>
-                                                        <ToolbarButton small onClick={() => openEdit(item)}>
-                                                            تعديل
-                                                        </ToolbarButton>
-                                                        <ToolbarButton small primary onClick={() => openBooking(item)}>
-                                                            حجز موعد
-                                                        </ToolbarButton>
-                                                        <ToolbarButton
-                                                            small
-                                                            danger
-                                                            disabled={busyId === item.id}
-                                                            onClick={() => confirmDelete(item)}
-                                                        >
-                                                            حذف
-                                                        </ToolbarButton>
-                                                    </>
-                                                )}
+                                                {actionsFor(item)}
                                             </div>
                                         </td>
                                     </tr>
@@ -424,6 +455,7 @@ export default function SubscriptionsIndex({
                     saving={form.processing}
                     onSendWa={(send) => form.setData((data) => ({ ...data, send_wa: send }))}
                     recentAddresses={recentAddresses}
+                    expiry={isEditing ? subscriptions.find((x) => x.id === editingId)?.end_date : cardExpiry}
                     statusOptions={isEditing ? statusOptions.map((value) => ({ value, label: statusLabel(value) })) : undefined}
                     onSubmit={submit}
                     onCancel={() => {
@@ -449,14 +481,14 @@ export default function SubscriptionsIndex({
                                 ))}
                             </div>
                         )}
-                        <div className="flex flex-col gap-2">
-                            <ToolbarButton primary className="h-10 w-full justify-center" onClick={() => openBooking(activeItem)}>
+                        <div className="grid grid-cols-2 gap-2">
+                            <ToolbarButton primary className="h-10 w-full" onClick={() => openBooking(activeItem)}>
                                 حجز موعد
                             </ToolbarButton>
-                            <ToolbarButton className="h-10 w-full justify-center" onClick={() => openEdit(activeItem)}>
+                            <ToolbarButton className="h-10 w-full" onClick={() => openEdit(activeItem)}>
                                 تعديل
                             </ToolbarButton>
-                            <ToolbarButton className="h-10 w-full justify-center" onClick={() => setShowDetails(false)}>
+                            <ToolbarButton className="h-10 w-full" onClick={() => setShowDetails(false)}>
                                 إغلاق
                             </ToolbarButton>
                         </div>

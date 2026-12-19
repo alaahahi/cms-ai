@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use App\Models\AppSettings;
+use App\Models\Subscription;
 
 class AppSettingsController extends Controller
 {
@@ -32,6 +33,11 @@ class AppSettingsController extends Controller
 
         foreach ([AppSettings::KEY_CARD_PRICE, AppSettings::KEY_CARD_EXPIRY] as $key) {
             AppSettings::updateOrCreate(['key' => $key], ['value' => (string) ($data[$key] ?? ''), 'type' => 'string']);
+        }
+
+        // الصلاحية موحّدة: تطبَّق على كل البطاقات غير الملغاة
+        if (! empty($data['card_expiry_date'])) {
+            Subscription::query()->where('status', '!=', Subscription::STATUS_CANCELLED)->update(['end_date' => $data['card_expiry_date']]);
         }
 
         return back()->with('success', 'تم حفظ سعر البطاقة وصلاحيتها');

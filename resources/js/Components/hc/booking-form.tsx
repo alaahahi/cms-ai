@@ -121,9 +121,9 @@ export default function BookingForm({
                     </>
                 );
             })()}
-            <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+            <div className="grid auto-cols-fr grid-flow-col gap-2 border-t pt-4">
                 {onCancel && <ToolbarButton onClick={onCancel}>إلغاء</ToolbarButton>}
-                <ToolbarButton type="submit" primary className={onCancel ? '' : 'w-full'} disabled={!ready || form.processing}>
+                <ToolbarButton type="submit" primary disabled={!ready || form.processing}>
                     {form.processing ? 'جاري الحجز...' : 'تأكيد الحجز'}
                 </ToolbarButton>
             </div>

@@ -82,6 +82,7 @@ Route::group(['middleware' => ['auth','verified']], function () {
         Route::get('subscriptions/{id}', [ErpSubscriptionController::class, 'show'])->whereNumber('id')->name('subscriptions.show');
 
         Route::get('appointments', [ErpAppointmentController::class, 'index'])->name('appointments.index');
+        Route::get('appointments/upcoming', [ErpAppointmentController::class, 'upcoming'])->name('appointments.upcoming');
         Route::get('appointments/book', [ErpAppointmentController::class, 'create'])->name('appointments.create');
         Route::post('appointments', [ErpAppointmentController::class, 'store'])->name('appointments.store');
         Route::delete('appointments/{id}', [ErpAppointmentController::class, 'destroy'])->whereNumber('id')->name('appointments.destroy');
@@ -105,6 +106,9 @@ Route::group(['middleware' => ['auth','verified']], function () {
         Route::post('appointment-requests/{id}/reject', [App\Http\Controllers\Erp\AppointmentRequestController::class, 'reject'])->whereNumber('id')->name('appointment-requests.reject');
         Route::get('whatsapp', [App\Http\Controllers\Erp\WhatsAppSettingsController::class, 'index'])->name('whatsapp.index');
         Route::put('whatsapp', [App\Http\Controllers\Erp\WhatsAppSettingsController::class, 'update'])->name('whatsapp.update');
+        Route::get('maintenance', [App\Http\Controllers\Erp\MaintenanceController::class, 'index'])->name('maintenance.index');
+        Route::post('maintenance/migrate', [App\Http\Controllers\Erp\MaintenanceController::class, 'migrate'])->name('maintenance.migrate');
+        Route::delete('maintenance/log', [App\Http\Controllers\Erp\MaintenanceController::class, 'clearLog'])->name('maintenance.clear-log');
         Route::get('card-requests', [App\Http\Controllers\Erp\CardRequestController::class, 'index'])->name('card-requests.index');
         Route::delete('card-requests/{id}', [App\Http\Controllers\Erp\CardRequestController::class, 'destroy'])->whereNumber('id')->name('card-requests.destroy');
 

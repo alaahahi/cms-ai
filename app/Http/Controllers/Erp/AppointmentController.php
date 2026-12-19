@@ -39,6 +39,18 @@ class AppointmentController extends Controller
         ]);
     }
 
+    /** مواعيد الثلاثين يوماً القادمة، الأقرب أولاً */
+    public function upcoming()
+    {
+        $data = $this->reports->report(today()->toDateString(), today()->addDays(30)->toDateString(), null, true);
+
+        return Inertia::render('Erp/Appointments/Upcoming', [
+            'rows' => $data['rows']->sortBy('start')->values(),
+            'pending' => \App\Models\AppointmentRequest::where('status', 'pending')->count(),
+            'doctors' => config('erp_doctors', []),
+        ]);
+    }
+
     public function create(Request $request)
     {
         return Inertia::render('Erp/Appointments/Book', [

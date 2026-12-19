@@ -1,3 +1,5 @@
+import { CardStack } from '@/Components/hc/card-stack';
+import { type LifeCardData } from '@/Components/hc/life-card';
 import { Badge, Card, EmptyState, Flash, LinkButton, StatCard } from '@/Components/hc/ui';
 import AppLayout from '@/Layouts/app-layout';
 import { safeRoute } from '@/lib/nav';
@@ -26,7 +28,7 @@ const ICONS: Record<string, typeof CreditCard> = {
 
 const weekday = (date: string) => new Intl.DateTimeFormat('ar-IQ', { weekday: 'short' }).format(new Date(`${date}T00:00:00`));
 
-export default function Dashboard({ actions = [], stats, week = [], today = [] }: { actions?: Action[]; stats: Stats; week?: Day[]; today?: Visit[] }) {
+export default function Dashboard({ actions = [], stats, week = [], today = [], cards = [] }: { actions?: Action[]; stats: Stats; week?: Day[]; today?: Visit[]; cards?: LifeCardData[] }) {
     const props = usePage().props as { flash?: { success?: string }; auth?: { user?: { name?: string } } };
     const max = Math.max(1, ...week.map((d) => d.cards));
 
@@ -55,7 +57,25 @@ export default function Dashboard({ actions = [], stats, week = [], today = [] }
                 <StatCard label="عمولات مستحقة" value={money(stats.commissions_due)} hint="غير مسددة" icon={Wallet} tone="sand" href={safeRoute('erp.settlements.index')} />
             </div>
 
-            <div className="mt-4 grid gap-4 xl:grid-cols-2">
+            <div className="mt-4 grid gap-4 xl:grid-cols-3">
+                <Card className="p-5">
+                    <div className="mb-1 flex items-center justify-between">
+                        <h2 className="font-bold">آخر البطاقات</h2>
+                        <Link href={safeRoute('erp.subscriptions.index')} className="text-teal text-sm font-semibold">
+                            عرض الكل
+                        </Link>
+                    </div>
+                    {cards.length ? (
+                        <CardStack cards={cards} />
+                    ) : (
+                        <EmptyState title="لا توجد بطاقات بعد">
+                            <LinkButton small href={`${safeRoute('erp.subscriptions.index')}?new=1`}>
+                                إدخال بطاقة
+                            </LinkButton>
+                        </EmptyState>
+                    )}
+                </Card>
+
                 <Card className="p-5">
                     <div className="mb-3 flex items-center justify-between">
                         <h2 className="font-bold">مواعيد اليوم</h2>

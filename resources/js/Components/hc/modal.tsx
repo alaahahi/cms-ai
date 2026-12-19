@@ -32,13 +32,8 @@ export function Modal({
 
     return (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-            <button
-                type="button"
-                className="absolute inset-0 bg-ink/40 backdrop-blur-sm"
-                aria-label="إغلاق"
-                disabled={busy}
-                onClick={() => !busy && onClose()}
-            />
+            {/* الكبس خارج النافذة لا يغلقها، حتى لا تضيع البيانات المدخلة */}
+            <div className="bg-ink/40 absolute inset-0 backdrop-blur-sm" aria-hidden="true" />
             <div
                 role="dialog"
                 aria-modal="true"
@@ -55,6 +50,7 @@ export function Modal({
                     </div>
                     <button
                         type="button"
+                        aria-label="إغلاق"
                         className="text-muted hover:bg-ink/5 rounded-lg p-1.5"
                         disabled={busy}
                         onClick={onClose}
@@ -69,5 +65,5 @@ export function Modal({
 }
 
 export function ModalFooter({ children }: { children: ReactNode }) {
-    return <div className="mt-4 flex flex-wrap justify-end gap-2 border-t pt-4">{children}</div>;
+    return <div className="mt-4 grid auto-cols-fr grid-flow-col gap-2 border-t pt-4">{children}</div>;
 }

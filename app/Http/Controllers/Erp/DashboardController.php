@@ -18,6 +18,7 @@ class DashboardController extends Controller
         return Inertia::render('Erp/Dashboard', [
             'stats' => $this->stats(),
             'week' => $this->week(),
+            'cards' => $this->latestCards(),
             'today' => $appointments->report(today()->toDateString(), today()->toDateString())['rows']->where('cancelled', false)->sortBy('start')->values()->take(6),
             'actions' => [
                 [
@@ -68,6 +69,27 @@ class DashboardController extends Controller
             'month_sales' => (float) (clone $monthSales)->sum('amount'),
             'commissions_due' => (float) Commission::query()->pending()->sum('amount'),
         ];
+    }
+
+    /** آخر البطاقات المدخلة، لعرضها بشكل البطاقة */
+    private function latestCards(): array
+    {
+        return Subscription::query()
+            ->with(['members', 'legacyProfile'])
+            ->active()
+            ->latest('id')
+            ->limit(6)
+            ->get()
+            ->map(fn (Subscription $s) => [
+                'number' => (string) ($s->legacyProfile?->card_number ?: $s->subscription_number),
+                'name' => $s->members->firstWhere('relation', 'self')?->name ?: $s->legacyProfile?->name,
+                'phone' => $s->phone_number ?: $s->legacyProfile?->phone_number,
+                'address' => $s->address ?: $s->legacyProfile?->address,
+                'validUntil' => $s->end_date?->toDateString(),
+                'status' => $s->status,
+                'family' => $s->members->where('relation', '!=', 'self')->pluck('name')->filter()->values()->all(),
+            ])
+            ->all();
     }
 
     /** Cards sold on each of the last 7 days, oldest first. */
