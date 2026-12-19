@@ -29,7 +29,6 @@ class UpcomingAppointmentsTest extends BaselineTestCase
             ->component('Erp/Appointments/Upcoming')
             ->has('rows', 2)
             ->where('rows.0.profile_name', 'soon')
-            ->where('rows.1.profile_name', 'later')
-            ->where('panel.next.name', 'soon'));
+            ->where('rows.1.profile_name', 'later'));
     }
 }

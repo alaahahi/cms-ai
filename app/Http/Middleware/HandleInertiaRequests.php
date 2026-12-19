@@ -52,25 +52,7 @@ class HandleInertiaRequests extends Middleware
 
                 return ['enabled' => $settings->enabled, 'card' => $settings->card_template, 'booking' => $settings->booking_template, 'doctor' => $settings->doctor_template ?: \App\Models\WaSetting::DOCTOR_TEMPLATE];
             },
-            // اللوحة الجانبية
-            'panel' => function () use ($request) {
-                if (! $request->user()) {
-                    return null;
-                }
-                $next = \App\Models\Appointment::with('profile')->whereNull('cancelled_at')->where('is_come', '!=', 2)
-                    ->where('start', '>=', now())->orderBy('start')->first();
-
-                return [
-                    'pending' => \App\Models\AppointmentRequest::where('status', 'pending')->count(),
-                    'reps' => \App\Models\SalesRep::active()->with('user')->latest('id')->limit(6)->get()
-                        ->map(fn ($rep) => ['id' => $rep->id, 'name' => $rep->user?->name ?: $rep->code, 'phone' => $rep->user?->phone_number])->all(),
-                    'next' => $next ? [
-                        'name' => $next->profile?->name ?: $next->guest_name ?: '—',
-                        'doctor' => app(\App\Services\Appointment\ErpAppointmentReportService::class)->parseDoctor($next->note),
-                        'start' => (string) $next->start,
-                    ] : null,
-                ];
-            },
+            'pendingBookings' => fn () => $request->user() ? \App\Models\AppointmentRequest::where('status', 'pending')->count() : 0,
             'flash' => [
                 'message' => session('message'),
                 'success' => session('success'),
