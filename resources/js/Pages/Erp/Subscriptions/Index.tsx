@@ -1,10 +1,12 @@
 import AppLayout from '@/Layouts/app-layout';
+import CardForm, { type Holder } from '@/Components/hc/card-form';
 import BookingForm from '@/Components/hc/booking-form';
-import { Modal, ModalFooter } from '@/Components/hc/modal';
-import { Badge, Field, Flash, PageHeader, SelectField, ToolbarButton } from '@/Components/hc/ui';
+import { Modal } from '@/Components/hc/modal';
+import { Badge, Flash, PageHeader, ToolbarButton } from '@/Components/hc/ui';
 import { Card } from '@/Components/hc/ui';
+import { today } from '@/lib/utils';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 type Member = { id?: number; name?: string; relation?: string };
 type Sub = {
@@ -14,6 +16,9 @@ type Sub = {
     address?: string;
     source?: string;
     subscription_number?: string;
+    start_date?: string;
+    purchase_date?: string;
+    end_date?: string;
     members?: Member[];
     legacy_profile?: { name?: string; phone_number?: string; card_number?: string; address?: string; family_name?: string };
     subscriber?: { name?: string };
@@ -59,11 +64,15 @@ export default function SubscriptionsIndex({
     bookingDoctors = [],
     bookingSlots = [],
     filters = {},
+    recentAddresses = [],
+    cardExpiry = null,
 }: {
     subscriptions?: Sub[];
     statusOptions?: string[];
     bookingDoctors?: Doctor[];
     bookingSlots?: string[];
+    recentAddresses?: string[];
+    cardExpiry?: string | null;
     filters?: { status?: string | null; q?: string | null; trashed?: boolean };
 }) {
     const { url: pageUrl, props } = usePage();
@@ -77,16 +86,23 @@ export default function SubscriptionsIndex({
     const [activeItem, setActiveItem] = useState<Sub | null>(null);
     const [cardCheckLoading, setCardCheckLoading] = useState(false);
     const [cardCheckError, setCardCheckError] = useState('');
+    const [holder, setHolder] = useState<Holder | null>(null);
+    const [verified, setVerified] = useState('');
     const [busyId, setBusyId] = useState<number | null>(null);
 
     const form = useForm({
         name: '',
         phone_number: '',
         card_number: '',
+        card_date: today(),
+        purchase_date: today(),
+        end_date: cardExpiry || '',
         address: '',
         family_name: '',
         status: 'active',
         source: 'erp',
+        send_wa: false,
+        wa_message: '',
     });
 
     const isEditing = editingId != null;
@@ -105,9 +121,11 @@ export default function SubscriptionsIndex({
 
     const resetForm = () => {
         form.reset();
-        form.setData({ name: '', phone_number: '', card_number: '', address: '', family_name: '', status: 'active', source: 'erp' });
+        form.setData({ name: '', phone_number: '', card_number: '', card_date: today(), purchase_date: today(), end_date: cardExpiry || '', address: '', family_name: '', status: 'active', source: 'erp', send_wa: false, wa_message: '' });
         form.clearErrors();
         setCardCheckError('');
+        setHolder(null);
+        setVerified('');
         setEditingId(null);
     };
 
@@ -122,13 +140,20 @@ export default function SubscriptionsIndex({
             name: subscriberNameOf(item) === 'بدون اسم' ? '' : subscriberNameOf(item),
             phone_number: item.phone_number || item.legacy_profile?.phone_number || '',
             card_number: cardNumberOf(item),
+            card_date: item.start_date || '',
+            purchase_date: item.purchase_date || '',
+            end_date: item.end_date || '',
             address: item.address || item.legacy_profile?.address || '',
             family_name: familyMembersForForm(item),
             status: item.status || 'active',
             source: item.source || 'erp',
+            send_wa: false,
+            wa_message: '',
         });
         form.clearErrors();
         setCardCheckError('');
+        setHolder(null);
+        setVerified(cardNumberOf(item));
         setShowDetails(false);
         setShowForm(true);
     };
@@ -141,16 +166,28 @@ export default function SubscriptionsIndex({
 
     // "إدخال بطاقة" from anywhere lands here with ?new=1.
     useEffect(() => {
-        if (new URLSearchParams(window.location.search).get('new')) openCreate();
+        const params = new URLSearchParams(window.location.search);
+        if (!params.get('new')) return;
+        openCreate();
+        // من «طلبات البطاقات»: تعبئة بيانات مقدم الطلب
+        if (params.get('name')) {
+            form.setData((data) => ({
+                ...data,
+                name: params.get('name') || '',
+                phone_number: params.get('phone') || '',
+                address: params.get('address') || '',
+            }));
+        }
     }, [pageUrl]);
+
+    const latestCard = useRef('');
 
     const checkCardNumberUnique = async () => {
         const cardNumber = String(form.data.card_number || '').trim();
+        latestCard.current = cardNumber;
         setCardCheckError('');
-        if (!cardNumber) {
-            setCardCheckError('رقم البطاقة مطلوب');
-            return false;
-        }
+        setHolder(null);
+        if (!cardNumber) return false;
         setCardCheckLoading(true);
         try {
             const params: Record<string, string | number> = { card_number: cardNumber };
@@ -160,10 +197,13 @@ export default function SubscriptionsIndex({
                 credentials: 'same-origin',
             });
             const data = await response.json();
+            if (latestCard.current !== cardNumber) return false; // تغيّر الرقم أثناء الفحص
             if (!data.available) {
                 setCardCheckError(data.message || 'رقم البطاقة مستخدم مسبقاً');
+                setHolder(data.holder || null);
                 return false;
             }
+            setVerified(cardNumber);
             return true;
         } catch {
             setCardCheckError('تعذر التحقق من رقم البطاقة');
@@ -172,6 +212,13 @@ export default function SubscriptionsIndex({
             setCardCheckLoading(false);
         }
     };
+
+    // فحص الرقم بعد توقف الكتابة
+    useEffect(() => {
+        if (!showForm || !form.data.card_number || form.data.card_number === verified) return;
+        const timer = setTimeout(() => void checkCardNumberUnique(), 500);
+        return () => clearTimeout(timer);
+    }, [form.data.card_number, showForm]);
 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -359,46 +406,31 @@ export default function SubscriptionsIndex({
                 }}
                 wide
             >
-                <form className="space-y-3" onSubmit={submit}>
-                    <Field label="الاسم" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} required />
-                    <Field label="الهاتف" dir="ltr" value={form.data.phone_number} onChange={(e) => form.setData('phone_number', e.target.value)} required />
-                    <Field
-                        label="رقم البطاقة"
-                        dir="ltr"
-                        value={form.data.card_number}
-                        onChange={(e) => {
-                            form.setData('card_number', e.target.value);
+                <CardForm
+                    data={form.data}
+                    errors={form.errors}
+                    set={(field, value) => {
+                        form.setData((data) => ({ ...data, [field]: value }));
+                        if (field === 'card_number') {
+                            latestCard.current = value;
                             setCardCheckError('');
-                        }}
-                        onBlur={() => void checkCardNumberUnique()}
-                        error={cardCheckError || form.errors.card_number}
-                        required
-                    />
-                    {isEditing && (
-                        <SelectField label="الحالة" value={form.data.status} onChange={(e) => form.setData('status', e.target.value)}>
-                            {statusOptions.map((st) => (
-                                <option key={st} value={st}>
-                                    {statusLabel(st)}
-                                </option>
-                            ))}
-                        </SelectField>
-                    )}
-                    <Field
-                        label="أفراد العائلة"
-                        value={form.data.family_name}
-                        onChange={(e) => form.setData('family_name', e.target.value)}
-                        placeholder="أحمد، فاطمة"
-                    />
-                    <Field label="العنوان" value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} />
-                    <ModalFooter>
-                        <ToolbarButton type="button" onClick={() => { setShowForm(false); resetForm(); }}>
-                            إلغاء
-                        </ToolbarButton>
-                        <ToolbarButton type="submit" primary disabled={form.processing || !!cardCheckError}>
-                            حفظ
-                        </ToolbarButton>
-                    </ModalFooter>
-                </form>
+                            setHolder(null);
+                        }
+                    }}
+                    checking={cardCheckLoading}
+                    cardOk={!!form.data.card_number && form.data.card_number === verified && !cardCheckError}
+                    cardError={cardCheckError}
+                    holder={holder}
+                    saving={form.processing}
+                    onSendWa={(send) => form.setData((data) => ({ ...data, send_wa: send }))}
+                    recentAddresses={recentAddresses}
+                    statusOptions={isEditing ? statusOptions.map((value) => ({ value, label: statusLabel(value) })) : undefined}
+                    onSubmit={submit}
+                    onCancel={() => {
+                        setShowForm(false);
+                        resetForm();
+                    }}
+                />
             </Modal>
 
             <Modal show={showDetails} title="التفاصيل" onClose={() => setShowDetails(false)} wide>

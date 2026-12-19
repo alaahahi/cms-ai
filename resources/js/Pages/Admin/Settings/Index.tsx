@@ -4,9 +4,18 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 
 type Setting = { id?: number; key?: string; value?: string; description?: string };
 
-const LABELS: Record<string, string> = { card_price: 'سعر البطاقة' };
+const LABELS: Record<string, string> = { card_price: 'سعر البطاقة', card_expiry_date: 'تاريخ صلاحية البطاقة' };
 
-export default function SettingsIndex({ settings = [] }: { settings?: Setting[] }) {
+export default function SettingsIndex({
+    settings = [],
+    cardPrice = '',
+    cardExpiry = '',
+}: {
+    settings?: Setting[];
+    cardPrice?: number | string;
+    cardExpiry?: string | null;
+}) {
+    const card = useForm({ card_price: String(cardPrice), card_expiry_date: cardExpiry || '' });
     const flash = (usePage().props as { flash?: { success?: string } }).flash;
     const form = useForm({
         id: '',
@@ -20,6 +29,23 @@ export default function SettingsIndex({ settings = [] }: { settings?: Setting[] 
             <Head title="إعدادات التطبيق" />
             <PageHeader title="إدارة إعدادات التطبيق" subtitle="سعر البطاقة وباقي إعدادات النظام" />
             <Flash message={flash?.success} />
+
+            <Card className="mb-5 p-5">
+                <h2 className="mb-3 font-bold">البطاقة</h2>
+                <form
+                    className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        card.post(route('settings.card'), { preserveScroll: true });
+                    }}
+                >
+                    <Field label="سعر البطاقة (IQD)" type="number" min={0} dir="ltr" value={card.data.card_price} onChange={(e) => card.setData('card_price', e.target.value)} error={card.errors.card_price} required />
+                    <Field label="تاريخ صلاحية البطاقة" type="date" value={card.data.card_expiry_date} onChange={(e) => card.setData('card_expiry_date', e.target.value)} error={card.errors.card_expiry_date} />
+                    <ToolbarButton type="submit" primary disabled={card.processing}>
+                        حفظ
+                    </ToolbarButton>
+                </form>
+            </Card>
 
             <div className="grid gap-5 lg:grid-cols-2">
                 <Card className="p-5">

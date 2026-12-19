@@ -2,88 +2,59 @@
 
 namespace Tests\Unit\Services;
 
-use App\Models\Card;
 use App\Models\Commission;
-use App\Models\CommissionPlan;
-use App\Models\Sale;
 use App\Models\SalesRep;
-use App\Services\Sales\CommissionCalculationService;
 use App\Services\Sales\SalesService;
 use Tests\BaselineTestCase;
 
 class CommissionCalculationServiceTest extends BaselineTestCase
 {
-    protected function seedHayatTiers(Card $card): CommissionPlan
-    {
-        $sales = app(SalesService::class);
-        $plan = $sales->getOrCreateHayatPlan($card);
-        $sales->savePlanTiers($plan, [
-            ['max_cards' => 2, 'amount_per_card' => 15000],
-            ['max_cards' => null, 'amount_per_card' => 20000],
-        ]);
+    private const TIERS = [['cards' => 3, 'amount' => 10000], ['cards' => null, 'amount' => 5000]];
 
-        return $plan->fresh('tiers');
+    private function sell(SalesRep $rep, int $cards, ?string $date = null)
+    {
+        return app(SalesService::class)->recordSale([
+            'sales_rep_id' => $rep->id,
+            'cards_count' => $cards,
+            'sale_date' => $date ?? now()->toDateString(),
+        ]);
     }
 
-    public function test_tiered_commission_splits_across_bands()
+    public function test_fixed_amounts_split_across_the_reps_own_tiers()
     {
-        $card = Card::factory()->create(['name_ar' => 'بطاقة الحياة', 'name_en' => 'Hayat']);
-        $this->seedHayatTiers($card);
+        $rep = SalesRep::factory()->create(['commission_tiers' => self::TIERS]);
 
-        $rep = SalesRep::factory()->create(['commission_rate' => 0]);
+        $first = $this->sell($rep, 2);
+        $second = $this->sell($rep, 3);
 
-        $sale = app(SalesService::class)->recordSale([
-            'sales_rep_id' => $rep->id,
-            'card_id' => $card->id,
-            'unit_price' => 100000,
-            'amount' => 300000,
-            'cards_count' => 3,
-            'sale_date' => now()->toDateString(),
-        ]);
-
-        // 2 x 15000 + 1 x 20000 = 50000
-        $this->assertEquals(50000, (float) $sale->commission->amount);
-        $this->assertCount(2, $sale->commission->lines);
-        $this->assertEquals(Commission::STATUS_PENDING, $sale->commission->status);
-    }
-
-    public function test_month_to_date_continues_into_higher_tier()
-    {
-        $card = Card::factory()->create(['name_ar' => 'بطاقة الحياة', 'name_en' => 'Hayat']);
-        $this->seedHayatTiers($card);
-        $rep = SalesRep::factory()->create();
-
-        app(SalesService::class)->recordSale([
-            'sales_rep_id' => $rep->id,
-            'card_id' => $card->id,
-            'unit_price' => 100000,
-            'cards_count' => 2,
-            'sale_date' => now()->toDateString(),
-        ]);
-
-        $second = app(SalesService::class)->recordSale([
-            'sales_rep_id' => $rep->id,
-            'card_id' => $card->id,
-            'unit_price' => 100000,
-            'cards_count' => 1,
-            'sale_date' => now()->toDateString(),
-        ]);
-
+        $this->assertEquals(20000, (float) $first->commission->amount);
+        // الثالثة 10000 ثم اثنتان × 5000
         $this->assertEquals(20000, (float) $second->commission->amount);
+        $this->assertCount(2, $second->commission->lines);
     }
 
-    public function test_legacy_percentage_fallback_without_plan()
+    public function test_count_restarts_each_month_and_each_rep_differs()
     {
-        $rep = SalesRep::factory()->create(['commission_rate' => 10]);
-        $sale = Sale::factory()->create([
-            'sales_rep_id' => $rep->id,
-            'amount' => 1000000,
-            'card_id' => null,
-        ]);
+        $rep = SalesRep::factory()->create(['commission_tiers' => self::TIERS]);
+        $other = SalesRep::factory()->create(['commission_tiers' => [['cards' => null, 'amount' => 15000]]]);
 
-        $commission = app(CommissionCalculationService::class)->calculateForSale($sale->fresh('salesRep'), $rep);
+        $this->sell($rep, 5, now()->subMonthNoOverflow()->toDateString());
 
-        $this->assertEquals(10, (float) $commission->rate);
-        $this->assertEquals(100000, (float) $commission->amount);
+        $this->assertEquals(30000, (float) $this->sell($rep, 3)->commission->amount);
+        $this->assertEquals(60000, (float) $this->sell($other, 4)->commission->amount);
+    }
+
+    public function test_changing_tiers_recalculates_unpaid_commissions_only()
+    {
+        $rep = SalesRep::factory()->create(['commission_tiers' => null]);
+        $paid = $this->sell($rep, 1);
+        $paid->commission->update(['status' => Commission::STATUS_PAID]);
+        $pending = $this->sell($rep, 1);
+        $this->assertEquals(0, (float) $pending->commission->amount);
+
+        app(SalesService::class)->updateRep($rep, ['commission_tiers' => self::TIERS]);
+
+        $this->assertEquals(10000, (float) $pending->commission->fresh()->amount);
+        $this->assertEquals(0, (float) $paid->commission->fresh()->amount);
     }
 }

@@ -7,6 +7,10 @@ use App\Http\Requests\Erp\StoreSubscriptionRequest;
 use App\Http\Requests\Erp\UpdateSubscriptionRequest;
 use App\Models\Profile;
 use App\Models\Subscription;
+use App\Services\WhatsApp\WhatsAppService;
+use App\Models\AppSettings;
+use Illuminate\Support\Arr;
+use App\Support\CardNumber;
 use App\Services\Appointment\ErpAppointmentService;
 use App\Services\Subscription\SubscriptionService;
 use Illuminate\Http\Request;
@@ -31,6 +35,8 @@ class SubscriptionController extends Controller
                 $trashed
             ),
             'types' => $this->subscriptions->listActiveTypes(),
+            'cardExpiry' => AppSettings::cardExpiry(),
+            'recentAddresses' => $this->subscriptions->recentAddresses(),
             'filters' => [
                 'status' => $request->get('status'),
                 'q' => $request->get('q'),
@@ -49,7 +55,7 @@ class SubscriptionController extends Controller
 
     public function checkCardNumber(Request $request)
     {
-        $cardNumber = trim((string) $request->query('card_number', ''));
+        $cardNumber = CardNumber::normalize($request->query('card_number', ''));
         $excludeId = $request->query('exclude_id');
 
         if ($cardNumber === '') {
@@ -66,10 +72,10 @@ class SubscriptionController extends Controller
             ]);
         }
 
-        if (! preg_match('/^[A-Za-z0-9\-_]+$/', $cardNumber)) {
+        if (! preg_match('/^[0-9]+$/', $cardNumber) && ! ($excludeId && Subscription::whereKey($excludeId)->where('subscription_number', $cardNumber)->exists())) {
             return response()->json([
                 'available' => false,
-                'message' => 'رقم البطاقة يجب أن يحتوي على أرقام أو حروف إنجليزية فقط',
+                'message' => 'رقم البطاقة أرقام فقط',
             ]);
         }
 
@@ -92,11 +98,19 @@ class SubscriptionController extends Controller
             $subQuery->where('id', '!=', $excludeId);
         }
 
-        $exists = $profileQuery->exists() || $subQuery->exists();
+        $profile = $profileQuery->first();
+        $taken = $subQuery->with('members')->first();
+        $exists = $profile || $taken;
 
         return response()->json([
             'available' => ! $exists,
             'message' => $exists ? 'رقم البطاقة مستخدم مسبقاً' : null,
+            'holder' => $exists ? [
+                'name' => $profile?->name ?: $taken?->members->firstWhere('relation', 'self')?->name,
+                'phone' => $profile?->phone_number ?: $taken?->phone_number,
+                'address' => $profile?->address ?: $taken?->address,
+                'date' => $taken?->start_date?->format('Y-m-d') ?? $profile?->created_at?->format('Y-m-d'),
+            ] : null,
         ]);
     }
 
@@ -105,17 +119,23 @@ class SubscriptionController extends Controller
         $data = $request->validated();
         $data['user_id'] = $request->user()->id;
         $data['results'] = 1;
-        $data['created'] = now()->format('Y-m-d');
+        $data['created'] = $data['card_date'] ?? today()->toDateString();
         $data['source'] = $data['source'] ?? 'erp';
         // Always use family type; UI field is hidden
         $data['card_id'] = $this->subscriptions->defaultFamilyCardId();
 
         $profile = $this->subscriptions->createFromLegacyPayload($data);
         $subscription = $this->subscriptions->findByCardNumber($profile->card_number);
+        $subscription?->update(['purchase_date' => $data['purchase_date'] ?? today()->toDateString(), 'end_date' => $data['end_date'] ?? AppSettings::cardExpiry()]);
+
+        $number = $subscription->subscription_number ?? $profile->card_number;
+        $wa = $request->boolean('send_wa')
+            ? app(WhatsAppService::class)->send('card', $profile->phone_number, ['name' => $profile->name, 'card' => $number], $request->input('wa_message'), 'hayat-card-'.$profile->id)
+            : null;
 
         return redirect()
             ->route('erp.subscriptions.index')
-            ->with('success', 'تم إدخال البطاقة #'.($subscription->subscription_number ?? $profile->card_number));
+            ->with('success', 'تم إدخال البطاقة #'.$number.($wa ? ' — '.$wa : ''));
     }
 
     public function update(UpdateSubscriptionRequest $request, int $id)
@@ -123,7 +143,11 @@ class SubscriptionController extends Controller
         $subscription = $this->subscriptions->find($id);
         abort_unless($subscription instanceof Subscription, 404);
 
-        $this->subscriptions->updateFromPayload($subscription, $request->validated());
+        $data = $request->validated();
+        $this->subscriptions->updateFromPayload($subscription, $data);
+        if ($dates = array_filter(Arr::only($data, ['purchase_date', 'end_date']))) {
+            $subscription->refresh()->update($dates);
+        }
 
         return redirect()
             ->route('erp.subscriptions.index')

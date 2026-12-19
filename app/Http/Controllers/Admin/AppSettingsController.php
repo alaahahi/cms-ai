@@ -17,7 +17,24 @@ class AppSettingsController extends Controller
         $settings = DB::table('app_settings')->get();
         return Inertia::render('Admin/Settings/Index', [
             'settings' => $settings,
+            'cardPrice' => AppSettings::cardPrice(),
+            'cardExpiry' => AppSettings::cardExpiry(),
         ]);
+    }
+
+    /** سعر البطاقة وتاريخ صلاحيتها */
+    public function card(Request $request)
+    {
+        $data = $request->validate([
+            'card_price' => 'required|numeric|min:0|max:1000000000',
+            'card_expiry_date' => 'nullable|date_format:Y-m-d',
+        ]);
+
+        foreach ([AppSettings::KEY_CARD_PRICE, AppSettings::KEY_CARD_EXPIRY] as $key) {
+            AppSettings::updateOrCreate(['key' => $key], ['value' => (string) ($data[$key] ?? ''), 'type' => 'string']);
+        }
+
+        return back()->with('success', 'تم حفظ سعر البطاقة وصلاحيتها');
     }
 
     /**

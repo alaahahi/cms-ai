@@ -3,7 +3,7 @@ import { Modal, ModalFooter } from '@/Components/hc/modal';
 import { DataTable, PaginationBar, type Column, type Paginated } from '@/Components/hc/table';
 import { Card, Field, Flash, PageHeader, SelectField, TextAreaField, ToolbarButton } from '@/Components/hc/ui';
 import { money, today } from '@/lib/utils';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 
 type Rep = { id: number; user?: { name?: string } };
@@ -117,9 +117,6 @@ export default function SalesIndex({
                         <ToolbarButton className="h-9" onClick={applyFilters}>
                             تطبيق
                         </ToolbarButton>
-                        <Link href={route('erp.commission-tiers.edit')} className="bg-ink/5 inline-flex h-10 items-center rounded-xl px-4 text-sm font-semibold">
-                            شرائح العمولة
-                        </Link>
                     </div>
                 </div>
             </Card>

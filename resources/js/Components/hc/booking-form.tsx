@@ -1,6 +1,8 @@
 import { Field, SelectField, ToolbarButton } from '@/Components/hc/ui';
 import { cn, slotLabel, today } from '@/lib/utils';
+import WhatsAppField, { useWa } from '@/Components/hc/whatsapp-field';
 import { useForm } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 
 export type Doctor = { name: string; specialty?: string };
 
@@ -9,6 +11,7 @@ export default function BookingForm({
     doctors,
     slots,
     cardNumber = '',
+    date = today(),
     subscriptionId = null,
     onDone,
     onCancel,
@@ -16,6 +19,7 @@ export default function BookingForm({
     doctors: Doctor[];
     slots: string[];
     cardNumber?: string;
+    date?: string;
     subscriptionId?: number | null;
     onDone?: () => void;
     onCancel?: () => void;
@@ -24,10 +28,31 @@ export default function BookingForm({
         subscription_id: subscriptionId,
         card_number: cardNumber,
         doctor_name: '',
-        date: today(),
+        date,
         slot: '',
         note: '',
+        send_wa: false,
+        wa_message: '',
+        send_doctor: false,
+        doctor_message: '',
     });
+
+    const wa = useWa();
+    const [holder, setHolder] = useState<{ name?: string; phone?: string }>({});
+
+    // اسم صاحب البطاقة لنص الرسالة
+    useEffect(() => {
+        setHolder({});
+        const number = form.data.card_number.trim();
+        if (!wa?.enabled || !(form.data.send_wa || form.data.send_doctor) || !number) return;
+        const timer = setTimeout(() => {
+            fetch(route('erp.subscriptions.check-card-number', { card_number: number }), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                .then((r) => r.json())
+                .then((d) => setHolder(d.holder || {}))
+                .catch(() => {});
+        }, 400);
+        return () => clearTimeout(timer);
+    }, [form.data.card_number, form.data.send_wa, form.data.send_doctor]);
 
     const ready = !!form.data.card_number && !!form.data.doctor_name && !!form.data.date && !!form.data.slot;
 
@@ -87,6 +112,15 @@ export default function BookingForm({
                 {form.errors.slot && <p className="mt-1 text-xs text-red-600">{form.errors.slot}</p>}
             </fieldset>
             <Field label="ملاحظة" value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} />
+            {(() => {
+                const values = { name: holder.name, phone: holder.phone, card: form.data.card_number, doctor: form.data.doctor_name, date: form.data.date, slot: form.data.slot };
+                return (
+                    <>
+                        <WhatsAppField type="booking" label="واتساب للمريض" values={values} send={form.data.send_wa} message={form.data.wa_message} onSend={(v) => form.setData('send_wa', v)} onMessage={(v) => form.setData('wa_message', v)} />
+                        <WhatsAppField type="doctor" label="واتساب للدكتور" values={values} send={form.data.send_doctor} message={form.data.doctor_message} onSend={(v) => form.setData('send_doctor', v)} onMessage={(v) => form.setData('doctor_message', v)} />
+                    </>
+                );
+            })()}
             <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
                 {onCancel && <ToolbarButton onClick={onCancel}>إلغاء</ToolbarButton>}
                 <ToolbarButton type="submit" primary className={onCancel ? '' : 'w-full'} disabled={!ready || form.processing}>

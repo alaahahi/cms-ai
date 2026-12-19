@@ -43,6 +43,15 @@ class HandleInertiaRequests extends Middleware
                     'location' => $request->url(),
                 ]);
             },
+            // قوالب الرسائل فقط؛ الرابط والرمز لا يخرجان للواجهة
+            'wa' => function () use ($request) {
+                if (! $request->user()) {
+                    return null;
+                }
+                $settings = \App\Models\WaSetting::current();
+
+                return ['enabled' => $settings->enabled, 'card' => $settings->card_template, 'booking' => $settings->booking_template, 'doctor' => $settings->doctor_template ?: \App\Models\WaSetting::DOCTOR_TEMPLATE];
+            },
             'flash' => [
                 'message' => session('message'),
                 'success' => session('success'),

@@ -5,9 +5,7 @@ namespace App\Services\Sales;
 use App\Models\AppSettings;
 use App\Models\Card;
 use App\Models\Commission;
-use App\Models\CommissionPlan;
 use App\Models\CommissionSettlement;
-use App\Models\CommissionTier;
 use App\Models\Sale;
 use App\Models\SalesRep;
 use App\Models\Subscription;
@@ -18,7 +16,6 @@ use App\Services\BaseService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 class SalesService extends BaseService
 {
@@ -75,6 +72,7 @@ class SalesService extends BaseService
                 'user_id' => $user->id,
                 'code' => $data['code'] ?? ('SR-'.$user->id),
                 'commission_rate' => 0,
+                'commission_tiers' => $data['commission_tiers'] ?? null,
                 'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : true,
             ])->load('user');
         });
@@ -100,10 +98,18 @@ class SalesService extends BaseService
                 $rep->user->update($userData);
             }
 
+            $hadTiers = ! empty($rep->commission_tiers);
+
             $rep->update([
+                'commission_tiers' => $data['commission_tiers'] ?? $rep->commission_tiers,
                 'code' => $data['code'] ?? $rep->code,
                 'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : $rep->is_active,
             ]);
+
+            // أول تحديد للمراحل يصحّح كل العمولات غير المدفوعة، وبعده الشهر الحالي فقط
+            if ($rep->wasChanged('commission_tiers')) {
+                $this->commissions->recalculatePending($rep, ! $hadTiers);
+            }
 
             return $rep->fresh('user');
         });
@@ -209,75 +215,6 @@ class SalesService extends BaseService
             })
             ->orderBy('id')
             ->first();
-    }
-
-    public function getOrCreateHayatPlan(?Card $card = null): CommissionPlan
-    {
-        $card = $card ?: $this->defaultHayatCard();
-
-        $plan = CommissionPlan::query()
-            ->when($card, fn ($q) => $q->where('card_id', $card->id))
-            ->where('period', CommissionPlan::PERIOD_MONTHLY)
-            ->first();
-
-        if ($plan) {
-            return $plan->load('tiers');
-        }
-
-        return CommissionPlan::create([
-            'card_id' => $card?->id,
-            'name' => 'عمولة بطاقة الحياة',
-            'period' => CommissionPlan::PERIOD_MONTHLY,
-            'is_active' => true,
-        ])->load('tiers');
-    }
-
-    /**
-     * @param  array<int, array{max_cards:?int,amount_per_card:float|int}>  $tiers
-     */
-    public function savePlanTiers(CommissionPlan $plan, array $tiers): CommissionPlan
-    {
-        return $this->transaction(function () use ($plan, $tiers) {
-            if (count($tiers) < 1) {
-                throw ValidationException::withMessages([
-                    'tiers' => 'يجب إضافة شريحة واحدة على الأقل',
-                ]);
-            }
-
-            foreach ($tiers as $index => $tier) {
-                $isLast = $index === count($tiers) - 1;
-                $max = $tier['max_cards'] ?? null;
-
-                if (! $isLast && ($max === null || (int) $max < 1)) {
-                    throw ValidationException::withMessages([
-                        'tiers' => 'كل الشرائح ما عدا الأخيرة يجب أن تحدد عدد بطاقات أكبر من صفر',
-                    ]);
-                }
-
-                if ((float) ($tier['amount_per_card'] ?? 0) <= 0) {
-                    throw ValidationException::withMessages([
-                        'tiers' => 'مبلغ العمولة لكل بطاقة يجب أن يكون أكبر من صفر',
-                    ]);
-                }
-            }
-
-            CommissionTier::where('commission_plan_id', $plan->id)->delete();
-
-            foreach (array_values($tiers) as $i => $tier) {
-                CommissionTier::create([
-                    'commission_plan_id' => $plan->id,
-                    'sort_order' => $i + 1,
-                    'max_cards' => isset($tier['max_cards']) && $tier['max_cards'] !== '' && $tier['max_cards'] !== null
-                        ? (int) $tier['max_cards']
-                        : null,
-                    'amount_per_card' => (float) $tier['amount_per_card'],
-                ]);
-            }
-
-            $plan->update(['is_active' => true]);
-
-            return $plan->fresh('tiers');
-        });
     }
 
     public function monthlySettlementRows(int $year, int $month): Collection

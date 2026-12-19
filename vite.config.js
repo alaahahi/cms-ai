@@ -14,7 +14,7 @@ const hasHerdCerts = fs.existsSync(herdKey) && fs.existsSync(herdCrt);
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.tsx'],
+            input: ['resources/css/app.css', 'resources/js/app.tsx', 'resources/js/widget/main.tsx'],
             refresh: true,
         }),
         react(),

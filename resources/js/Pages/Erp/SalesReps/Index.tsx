@@ -2,11 +2,22 @@ import AppLayout from '@/Layouts/app-layout';
 import { Modal, ModalFooter } from '@/Components/hc/modal';
 import { DataTable, type Column } from '@/Components/hc/table';
 import { Badge, Card, Field, Flash, LinkButton, PageHeader, ToolbarButton } from '@/Components/hc/ui';
+import { money } from '@/lib/utils';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+type Tier = { cards: number | string | null; amount: number | string };
+
+const tiersLabel = (tiers?: Tier[] | null) =>
+    tiers?.length
+        ? tiers
+              .map((t, i) => `${i === tiers.length - 1 ? (i ? 'بعدها' : 'لكل بطاقة') : `${i ? 'ثم' : 'أول'} ${t.cards}`}: ${money(t.amount)}`)
+              .join(' · ')
+        : null;
+
 type Rep = {
     id: number;
+    commission_tiers?: Tier[] | null;
     code?: string;
     is_active?: boolean;
     user?: { name?: string; email?: string; phone_number?: string };
@@ -23,7 +34,13 @@ export default function SalesRepsIndex({ reps = [] }: { reps?: Rep[] }) {
         password: '',
         code: '',
         is_active: true,
+        commission_tiers: [{ cards: null, amount: '' }] as Tier[],
     });
+
+    const tiers = form.data.commission_tiers;
+    const setTier = (index: number, patch: Partial<Tier>) =>
+        form.setData('commission_tiers', tiers.map((t, i) => (i === index ? { ...t, ...patch } : t)));
+    const tierError = Object.entries(form.errors).find(([key]) => key.startsWith('commission_tiers'))?.[1];
 
     const openForm = (rep?: Rep) => {
         form.clearErrors();
@@ -35,6 +52,7 @@ export default function SalesRepsIndex({ reps = [] }: { reps?: Rep[] }) {
             password: '',
             code: rep?.code || '',
             is_active: rep ? !!rep.is_active : true,
+            commission_tiers: rep?.commission_tiers?.length ? rep.commission_tiers : [{ cards: null, amount: '' }],
         });
         setShowModal(true);
     };
@@ -44,6 +62,7 @@ export default function SalesRepsIndex({ reps = [] }: { reps?: Rep[] }) {
         { key: 'code', label: 'الكود', render: (r) => <span dir="ltr">{r.code}</span> },
         { key: 'email', label: 'البريد', render: (r) => <span dir="ltr">{r.user?.email}</span> },
         { key: 'phone', label: 'الهاتف', render: (r) => <span dir="ltr">{r.user?.phone_number || '—'}</span> },
+        { key: 'commission', label: 'العمولة', render: (r) => tiersLabel(r.commission_tiers) || <Badge tone="warn">غير محددة</Badge> },
         {
             key: 'status',
             label: 'الحالة',
@@ -99,6 +118,37 @@ export default function SalesRepsIndex({ reps = [] }: { reps?: Rep[] }) {
                     <Field label="الهاتف" dir="ltr" value={form.data.phone_number} onChange={(e) => form.setData('phone_number', e.target.value)} error={form.errors.phone_number} />
                     <Field label="الكود" dir="ltr" value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} error={form.errors.code} />
                     <Field label="كلمة المرور" type="password" value={form.data.password} onChange={(e) => form.setData('password', e.target.value)} error={form.errors.password} required={!editingId} placeholder={editingId ? 'اتركها فارغة للإبقاء على الحالية' : ''} />
+                    <fieldset className="space-y-2 rounded-2xl border p-3">
+                        <legend className="px-1 text-sm font-semibold">العمولة (مبلغ ثابت لكل بطاقة، تُحسب شهرياً)</legend>
+                        {tiers.map((tier, i) => {
+                            const last = i === tiers.length - 1;
+                            return (
+                                <div key={i} className="flex items-end gap-2">
+                                    <div className="flex-1">
+                                        {last ? (
+                                            <Field label="عدد البطاقات" value={i ? 'كل ما بعدها' : 'كل البطاقات'} readOnly tabIndex={-1} className="bg-shell" />
+                                        ) : (
+                                            <Field label={i ? 'العدد التالي' : 'أول كم بطاقة'} type="number" min={1} value={tier.cards ?? ''} onChange={(e) => setTier(i, { cards: e.target.value })} required />
+                                        )}
+                                    </div>
+                                    <div className="flex-1">
+                                        <Field label="لكل بطاقة (IQD)" type="number" min={0} dir="ltr" value={tier.amount} onChange={(e) => setTier(i, { amount: e.target.value })} required />
+                                    </div>
+                                    {!last && (
+                                        <ToolbarButton small danger onClick={() => form.setData('commission_tiers', tiers.filter((_, x) => x !== i))}>
+                                            حذف
+                                        </ToolbarButton>
+                                    )}
+                                </div>
+                            );
+                        })}
+                        {tiers.length < 10 && (
+                            <ToolbarButton small onClick={() => form.setData('commission_tiers', [...tiers.slice(0, -1), { cards: '', amount: '' }, ...tiers.slice(-1)])}>
+                                + إضافة مرحلة
+                            </ToolbarButton>
+                        )}
+                        {tierError && <p className="text-sm text-red-600">{tierError}</p>}
+                    </fieldset>
                     <label className="flex items-center gap-2 text-sm">
                         <input type="checkbox" checked={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.checked)} />
                         نشط

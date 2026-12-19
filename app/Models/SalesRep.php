@@ -14,11 +14,13 @@ class SalesRep extends Model
         'commission_rate',
         'is_active',
         'code',
+        'commission_tiers',
     ];
 
     protected $casts = [
         'commission_rate' => 'decimal:2',
         'is_active' => 'boolean',
+        'commission_tiers' => 'array',
     ];
 
     public function user()

@@ -4,169 +4,97 @@ namespace App\Services\Sales;
 
 use App\Models\Commission;
 use App\Models\CommissionLine;
-use App\Models\CommissionPlan;
-use App\Models\CommissionTier;
 use App\Models\Sale;
 use App\Models\SalesRep;
 use App\Services\BaseService;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Schema;
 
+/**
+ * عمولة المندوب: مبلغ ثابت لكل بطاقة حسب مراحله الخاصة، والعدّ يبدأ من جديد كل شهر.
+ */
 class CommissionCalculationService extends BaseService
 {
     public function calculateForSale(Sale $sale, ?SalesRep $rep = null): Commission
     {
         $rep = $rep ?: $sale->salesRep;
-        $cardsCount = max(1, (int) ($sale->cards_count ?: 1));
-
-        $plan = $this->resolvePlan($sale->card_id);
-        $tiers = $plan ? $plan->tiers()->orderBy('sort_order')->get() : collect();
-
-        if ($tiers->isNotEmpty()) {
-            $priorCount = $this->monthToDateCards(
-                (int) $sale->sales_rep_id,
-                $sale->card_id ? (int) $sale->card_id : null,
-                $sale->sale_date?->toDateString() ?? now()->toDateString(),
-                $sale->id
-            );
-
-            $allocation = $this->allocateAcrossTiers($priorCount, $cardsCount, $tiers);
-            $total = collect($allocation)->sum('line_total');
-
-            $commission = Commission::updateOrCreate(
-                ['sale_id' => $sale->id],
-                [
-                    'sales_rep_id' => $sale->sales_rep_id,
-                    'rate' => 0,
-                    'amount' => round($total, 2),
-                    'status' => Commission::STATUS_PENDING,
-                ]
-            );
-
-            $this->syncLines($commission, $allocation);
-
-            return $commission->fresh('lines');
-        }
-
-        // Legacy fallback: percentage of sale amount
-        $rate = (float) ($rep?->commission_rate ?? 0);
-        $amount = round(((float) $sale->amount) * ($rate / 100), 2);
+        $lines = $this->allocate(
+            $this->cardsBefore($sale),
+            max(1, (int) ($sale->cards_count ?: 1)),
+            $rep?->commission_tiers ?: []
+        );
 
         $commission = Commission::updateOrCreate(
             ['sale_id' => $sale->id],
             [
                 'sales_rep_id' => $sale->sales_rep_id,
-                'rate' => $rate,
-                'amount' => $amount,
-                'status' => Commission::STATUS_PENDING,
+                'rate' => 0,
+                'amount' => round(array_sum(array_column($lines, 'line_total')), 2),
             ]
         );
 
-        if (Schema::hasTable('commission_lines')) {
-            CommissionLine::where('commission_id', $commission->id)->delete();
+        CommissionLine::where('commission_id', $commission->id)->delete();
+        foreach ($lines as $line) {
+            CommissionLine::create(['commission_id' => $commission->id] + $line);
         }
 
-        return $commission;
+        return $commission->fresh('lines');
     }
 
-    public function monthToDateCards(int $salesRepId, ?int $cardId, string $saleDate, ?int $excludeSaleId = null): int
+    /** بطاقات المندوب المسجلة قبل هذا البيع في نفس الشهر (بترتيب التسجيل) */
+    public function cardsBefore(Sale $sale): int
     {
-        $query = Sale::query()
+        $date = $sale->sale_date ?? now();
+
+        return (int) Sale::query()
             ->completed()
-            ->where('sales_rep_id', $salesRepId)
-            ->whereYear('sale_date', (int) date('Y', strtotime($saleDate)))
-            ->whereMonth('sale_date', (int) date('n', strtotime($saleDate)))
-            ->whereDate('sale_date', '<=', $saleDate);
-
-        if ($cardId) {
-            $query->where('card_id', $cardId);
-        }
-
-        if ($excludeSaleId) {
-            $query->where('id', '!=', $excludeSaleId);
-        }
-
-        return (int) $query->sum('cards_count');
+            ->where('sales_rep_id', $sale->sales_rep_id)
+            ->whereYear('sale_date', $date->year)
+            ->whereMonth('sale_date', $date->month)
+            ->where('id', '<', $sale->id)
+            ->sum('cards_count');
     }
 
     /**
-     * @return array<int, array{commission_tier_id:int|null,cards_count:int,amount_per_card:float,line_total:float}>
+     * كل بطاقة تأخذ سعر المرحلة التي تقع فيها؛ المرحلة الأخيرة تغطي كل ما بعدها.
+     *
+     * @param  array<int, array{cards:?int, amount:float|int}>  $tiers
+     * @return array<int, array{cards_count:int, amount_per_card:float, line_total:float}>
      */
-    public function allocateAcrossTiers(int $priorCount, int $newCards, Collection $tiers): array
+    public function allocate(int $priorCards, int $newCards, array $tiers): array
     {
-        $buckets = [];
+        $lines = [];
+        $start = 0;
+        $end = $priorCards + $newCards;
+        $tiers = array_values($tiers);
 
-        for ($i = 0; $i < $newCards; $i++) {
-            $tier = $this->tierForPosition($priorCount + $i, $tiers);
-            $tierId = $tier?->id;
-            $key = $tierId ?? 'none';
-            $amount = (float) ($tier?->amount_per_card ?? 0);
+        foreach ($tiers as $index => $tier) {
+            $isLast = $index === count($tiers) - 1;
+            $stop = $isLast ? $end : $start + (int) $tier['cards'];
+            $count = min($stop, $end) - max($start, $priorCards);
 
-            if (! isset($buckets[$key])) {
-                $buckets[$key] = [
-                    'commission_tier_id' => $tierId,
-                    'cards_count' => 0,
-                    'amount_per_card' => $amount,
-                    'line_total' => 0.0,
+            if ($count > 0) {
+                $lines[] = [
+                    'cards_count' => $count,
+                    'amount_per_card' => (float) $tier['amount'],
+                    'line_total' => round($count * (float) $tier['amount'], 2),
                 ];
             }
-
-            $buckets[$key]['cards_count']++;
-            $buckets[$key]['line_total'] = round(
-                $buckets[$key]['cards_count'] * $buckets[$key]['amount_per_card'],
-                2
-            );
+            $start = $stop;
         }
 
-        return array_values($buckets);
+        return $lines;
     }
 
-    public function tierForPosition(int $zeroBasedIndex, Collection $tiers): ?CommissionTier
+    /** يعيد حساب العمولات غير المدفوعة للمندوب بعد تعديل مراحله */
+    public function recalculatePending(SalesRep $rep, bool $allMonths): void
     {
-        $offset = 0;
-
-        foreach ($tiers as $tier) {
-            /** @var CommissionTier $tier */
-            if ($tier->max_cards === null) {
-                return $tier;
-            }
-
-            $size = (int) $tier->max_cards;
-            if ($zeroBasedIndex < $offset + $size) {
-                return $tier;
-            }
-
-            $offset += $size;
-        }
-
-        return $tiers->last();
-    }
-
-    public function resolvePlan(?int $cardId): ?CommissionPlan
-    {
-        if (! Schema::hasTable('commission_plans')) {
-            return null;
-        }
-
-        if ($cardId) {
-            $plan = CommissionPlan::query()
-                ->active()
-                ->forCard($cardId)
-                ->where('period', CommissionPlan::PERIOD_MONTHLY)
-                ->with('tiers')
-                ->first();
-
-            if ($plan) {
-                return $plan;
-            }
-        }
-
-        return CommissionPlan::query()
-            ->active()
-            ->where('period', CommissionPlan::PERIOD_MONTHLY)
-            ->whereNull('card_id')
-            ->with('tiers')
-            ->first();
+        Sale::query()
+            ->completed()
+            ->where('sales_rep_id', $rep->id)
+            ->when(! $allMonths, fn ($q) => $q->whereDate('sale_date', '>=', now()->startOfMonth()->toDateString()))
+            ->whereDoesntHave('commission', fn ($q) => $q->where('status', Commission::STATUS_PAID))
+            ->orderBy('id')
+            ->get()
+            ->each(fn (Sale $sale) => $this->calculateForSale($sale, $rep));
     }
 
     public function markPaid(Commission $commission): Commission
@@ -182,24 +110,5 @@ class CommissionCalculationService extends BaseService
     public function pendingTotalForRep(int $salesRepId): float
     {
         return (float) Commission::pending()->where('sales_rep_id', $salesRepId)->sum('amount');
-    }
-
-    protected function syncLines(Commission $commission, array $allocation): void
-    {
-        if (! Schema::hasTable('commission_lines')) {
-            return;
-        }
-
-        CommissionLine::where('commission_id', $commission->id)->delete();
-
-        foreach ($allocation as $line) {
-            CommissionLine::create([
-                'commission_id' => $commission->id,
-                'commission_tier_id' => $line['commission_tier_id'],
-                'cards_count' => $line['cards_count'],
-                'amount_per_card' => $line['amount_per_card'],
-                'line_total' => $line['line_total'],
-            ]);
-        }
     }
 }

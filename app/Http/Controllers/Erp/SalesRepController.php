@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Erp;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Erp\Concerns\CommissionTierRules;
 use App\Http\Requests\Erp\StoreSalesRepRequest;
 use App\Services\Sales\SalesService;
 use Illuminate\Http\Request;
@@ -24,7 +25,9 @@ class SalesRepController extends Controller
 
     public function store(StoreSalesRepRequest $request)
     {
-        $this->sales->createRep($request->validated());
+        $data = $request->validated();
+        $data['commission_tiers'] = CommissionTierRules::normalize($data['commission_tiers']);
+        $this->sales->createRep($data);
 
         return redirect()
             ->route('erp.sales-reps.index')
@@ -43,7 +46,8 @@ class SalesRepController extends Controller
             'password' => 'nullable|string|min:6|max:100',
             'code' => 'nullable|string|max:50|unique:sales_reps,code,'.$rep->id,
             'is_active' => 'nullable|boolean',
-        ]);
+        ] + CommissionTierRules::rules());
+        $data['commission_tiers'] = CommissionTierRules::normalize($data['commission_tiers']);
 
         $this->sales->updateRep($rep, $data);
 

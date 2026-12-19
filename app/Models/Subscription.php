@@ -21,6 +21,7 @@ class Subscription extends Model
         'subscriber_id',
         'start_date',
         'end_date',
+        'purchase_date',
         'status',
         'phone_number',
         'address',
@@ -32,6 +33,7 @@ class Subscription extends Model
     protected $casts = [
         'start_date' => 'date:Y-m-d',
         'end_date' => 'date:Y-m-d',
+        'purchase_date' => 'date:Y-m-d',
     ];
 
     public function type()

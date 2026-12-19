@@ -1,4 +1,4 @@
-import { CalendarDays, CreditCard, LayoutGrid, Settings, Store, Wallet } from 'lucide-react';
+import { CalendarDays, CreditCard, LayoutGrid, MessageCircle, Settings, Store, Wallet } from 'lucide-react';
 import { ComponentType } from 'react';
 
 export type NavItem = { title: string; route: string };
@@ -39,10 +39,19 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Wallet,
         items: [
             { title: 'التسوية الشهرية', route: 'erp.settlements.index' },
-            { title: 'شرائح العمولة', route: 'erp.commission-tiers.edit' },
         ],
     },
-    { key: 'settings', title: 'الإعدادات', icon: Settings, items: [{ title: 'إعدادات التطبيق', route: 'settings' }] },
+    {
+        key: 'assistant',
+        title: 'المساعد',
+        icon: MessageCircle,
+        items: [
+            { title: 'طلبات البطاقات', route: 'erp.card-requests.index' },
+            { title: 'أسئلة المساعد', route: 'erp.assistant.index' },
+            { title: 'دوام الأطباء', route: 'erp.doctor-shifts.index' },
+        ],
+    },
+    { key: 'settings', title: 'الإعدادات', icon: Settings, items: [{ title: 'سعر البطاقة والإعدادات', route: 'settings' }, { title: 'الواتساب', route: 'erp.whatsapp.index' }] },
 ];
 
 export function safeRoute(name: string, params?: unknown) {

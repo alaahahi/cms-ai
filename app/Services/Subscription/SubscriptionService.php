@@ -149,6 +149,19 @@ class SubscriptionService extends BaseService
         return $query->limit($limit)->get();
     }
 
+    /** آخر العناوين المختلفة المستخدمة، لاختيارها بكبسة */
+    public function recentAddresses(int $limit = 3): array
+    {
+        return Subscription::query()
+            ->whereNotNull('address')
+            ->where('address', '!=', '')
+            ->groupBy('address')
+            ->orderByRaw('MAX(id) DESC')
+            ->limit($limit)
+            ->pluck('address')
+            ->all();
+    }
+
     public function softDelete(Subscription $subscription, ?int $deletedBy = null): void
     {
         $this->transaction(function () use ($subscription, $deletedBy) {
@@ -257,6 +270,7 @@ class SubscriptionService extends BaseService
                     'name' => $data['name'],
                     'phone_number' => $data['phone_number'],
                     'card_number' => $cardNumber,
+                    'created' => $data['card_date'] ?? $profile->created,
                     'address' => $data['address'] ?? $profile->address,
                     'family_name' => $data['family_name'] ?? $profile->family_name,
                 ]);
@@ -278,6 +292,7 @@ class SubscriptionService extends BaseService
                 'phone_number' => $data['phone_number'],
                 'address' => $data['address'] ?? $subscription->address,
                 'subscription_number' => $data['card_number'] ?? $subscription->subscription_number,
+                'start_date' => $data['card_date'] ?? $subscription->start_date,
                 'status' => $data['status'] ?? $subscription->status,
             ]);
 

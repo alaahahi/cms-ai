@@ -23,6 +23,10 @@ class StoreErpAppointmentRequest extends FormRequest
             'doctor_name' => ['required', 'string', 'max:255', Rule::in($doctorNames)],
             'date' => 'required|date|after_or_equal:today',
             'slot' => ['required', 'string', Rule::in(ErpAppointmentService::timeSlots())],
+            'send_wa' => 'nullable|boolean',
+            'wa_message' => 'nullable|string|max:2000',
+            'send_doctor' => 'nullable|boolean',
+            'doctor_message' => 'nullable|string|max:2000',
             'note' => 'nullable|string|max:500',
         ];
     }

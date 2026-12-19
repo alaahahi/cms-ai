@@ -22,7 +22,6 @@ use App\Http\Controllers\Erp\VisitController as ErpVisitController;
 use App\Http\Controllers\Erp\SalesController as ErpSalesController;
 use App\Http\Controllers\Erp\SalesRepController as ErpSalesRepController;
 use App\Http\Controllers\Erp\AppointmentController as ErpAppointmentController;
-use App\Http\Controllers\Erp\CommissionPlanController as ErpCommissionPlanController;
 use App\Http\Controllers\Erp\CommissionSettlementController as ErpCommissionSettlementController;
 use App\Http\Controllers\Erp\TicketController as ErpTicketController;
 use App\Http\Controllers\Erp\InvoiceController as ErpInvoiceController;
@@ -65,6 +64,7 @@ Route::post('/make-payment', [PaymentController::class, 'makePayment'])->name('m
 
 Route::group(['middleware' => ['auth','verified']], function () {
     Route::get('/settings', [AppSettingsController::class, 'index'])->name('settings');
+    Route::post('/settings/card', [AppSettingsController::class, 'card'])->name('settings.card');
     Route::post('/settings/update', [AppSettingsController::class, 'update'])->name('settings.update');
     
     // ERP Module UI (restructure plan flow)
@@ -85,7 +85,8 @@ Route::group(['middleware' => ['auth','verified']], function () {
         Route::get('appointments/book', [ErpAppointmentController::class, 'create'])->name('appointments.create');
         Route::post('appointments', [ErpAppointmentController::class, 'store'])->name('appointments.store');
         Route::delete('appointments/{id}', [ErpAppointmentController::class, 'destroy'])->whereNumber('id')->name('appointments.destroy');
-        Route::post('appointments/{id}/attendance', [ErpAppointmentController::class, 'attendance'])->whereNumber('id')->name('appointments.attendance');
+        Route::post('appointments/{id}/cancel', [ErpAppointmentController::class, 'cancel'])->name('appointments.cancel');
+        Route::post('appointments/{id}/attendance', [ErpAppointmentController::class, 'attendance'])->name('appointments.attendance');
         Route::post('appointments/{id}/restore', [ErpAppointmentController::class, 'restore'])->whereNumber('id')->name('appointments.restore');
 
         Route::get('providers', [ErpProviderController::class, 'index'])->name('providers.index');
@@ -94,15 +95,25 @@ Route::group(['middleware' => ['auth','verified']], function () {
         Route::get('visits', [ErpVisitController::class, 'index'])->name('visits.index');
         Route::post('visits', [ErpVisitController::class, 'store'])->name('visits.store');
 
+        Route::get('assistant', [App\Http\Controllers\Erp\AssistantController::class, 'index'])->name('assistant.index');
+        Route::post('assistant', [App\Http\Controllers\Erp\AssistantController::class, 'store'])->name('assistant.store');
+        Route::put('assistant/{id}', [App\Http\Controllers\Erp\AssistantController::class, 'update'])->whereNumber('id')->name('assistant.update');
+        Route::delete('assistant/{id}', [App\Http\Controllers\Erp\AssistantController::class, 'destroy'])->whereNumber('id')->name('assistant.destroy');
+        Route::get('doctor-shifts', [App\Http\Controllers\Erp\DoctorShiftController::class, 'index'])->name('doctor-shifts.index');
+        Route::put('doctor-shifts', [App\Http\Controllers\Erp\DoctorShiftController::class, 'update'])->name('doctor-shifts.update');
+        Route::post('appointment-requests/{id}/approve', [App\Http\Controllers\Erp\AppointmentRequestController::class, 'approve'])->whereNumber('id')->name('appointment-requests.approve');
+        Route::post('appointment-requests/{id}/reject', [App\Http\Controllers\Erp\AppointmentRequestController::class, 'reject'])->whereNumber('id')->name('appointment-requests.reject');
+        Route::get('whatsapp', [App\Http\Controllers\Erp\WhatsAppSettingsController::class, 'index'])->name('whatsapp.index');
+        Route::put('whatsapp', [App\Http\Controllers\Erp\WhatsAppSettingsController::class, 'update'])->name('whatsapp.update');
+        Route::get('card-requests', [App\Http\Controllers\Erp\CardRequestController::class, 'index'])->name('card-requests.index');
+        Route::delete('card-requests/{id}', [App\Http\Controllers\Erp\CardRequestController::class, 'destroy'])->whereNumber('id')->name('card-requests.destroy');
+
         Route::get('sales-reps', [ErpSalesRepController::class, 'index'])->name('sales-reps.index');
         Route::post('sales-reps', [ErpSalesRepController::class, 'store'])->name('sales-reps.store');
         Route::put('sales-reps/{id}', [ErpSalesRepController::class, 'update'])->whereNumber('id')->name('sales-reps.update');
 
         Route::get('sales', [ErpSalesController::class, 'index'])->name('sales.index');
         Route::post('sales', [ErpSalesController::class, 'store'])->name('sales.store');
-
-        Route::get('commission-tiers', [ErpCommissionPlanController::class, 'edit'])->name('commission-tiers.edit');
-        Route::put('commission-tiers', [ErpCommissionPlanController::class, 'update'])->name('commission-tiers.update');
 
         Route::get('settlements', [ErpCommissionSettlementController::class, 'index'])->name('settlements.index');
         Route::post('settlements/pay', [ErpCommissionSettlementController::class, 'pay'])->name('settlements.pay');

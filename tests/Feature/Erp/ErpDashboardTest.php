@@ -30,7 +30,6 @@ class ErpDashboardTest extends BaselineTestCase
             '/hospital',
             '/erp/sales-reps',
             '/erp/sales',
-            '/erp/commission-tiers',
             '/erp/settlements',
         ] as $path) {
             $this->actingAs($user)->get($path)->assertOk();
@@ -60,14 +59,17 @@ class ErpDashboardTest extends BaselineTestCase
         $this->assertSame(0, (int) $appointment->fresh()->is_come);
     }
 
-    public function test_commission_tiers_can_be_saved()
+    public function test_rep_is_saved_with_fixed_commission_steps()
     {
         $user = User::factory()->create(['type_id' => 1]);
+        $rep = ['name' => 'مندوب', 'email' => 'rep@example.test', 'password' => 'secret123'];
 
-        $this->actingAs($user)->put('/erp/commission-tiers', ['tiers' => [
-            ['max_cards' => 5, 'amount_per_card' => 100],
-            ['max_cards' => null, 'amount_per_card' => 200],
-        ]])->assertSessionHasNoErrors()->assertRedirect();
+        $this->actingAs($user)->post('/erp/sales-reps', $rep + ['commission_tiers' => [['cards' => '', 'amount' => 10000], ['cards' => null, 'amount' => 5000]]])
+            ->assertSessionHasErrors('commission_tiers');
+        $this->actingAs($user)->post('/erp/sales-reps', $rep + ['commission_tiers' => [['cards' => 3, 'amount' => 10000], ['cards' => null, 'amount' => 5000]]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertEquals([['cards' => 3, 'amount' => 10000], ['cards' => null, 'amount' => 5000]], \App\Models\SalesRep::latest('id')->first()->commission_tiers);
     }
 
     public function test_sales_reps_screen_receives_email_and_sales_dates_stay_local()

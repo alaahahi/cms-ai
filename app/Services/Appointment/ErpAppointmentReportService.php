@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ErpAppointmentReportService extends BaseService
 {
     /**
-     * @return array{rows: Collection<int, array<string, mixed>>, summary: array{total: int, completed: int, pending: int}, filters: array<string, mixed>}
+     * @return array{rows: Collection<int, array<string, mixed>>, summary: array{total: int, completed: int, pending: int, cancelled: int}, filters: array<string, mixed>}
      */
     public function report(
         ?string $from = null,
@@ -23,7 +23,7 @@ class ErpAppointmentReportService extends BaseService
     ): array
     {
         $from = $from ?: now()->startOfMonth()->toDateString();
-        $to = $to ?: now()->toDateString();
+        $to = $to ?: now()->endOfMonth()->toDateString();
 
         $query = Appointment::query()
             ->when($trashed, fn ($q) => $q->onlyTrashed())
@@ -36,6 +36,7 @@ class ErpAppointmentReportService extends BaseService
         }
 
         if ($hideCompleted) {
+            $query->whereNull('cancelled_at');
             $query->where('is_come', '!=', 2);
         }
 
@@ -43,14 +44,17 @@ class ErpAppointmentReportService extends BaseService
         $appointments = $query->orderByDesc('start')->get();
         $rows = $appointments->map(fn (Appointment $a) => $this->mapRow($a));
 
-        $completed = $appointments->where('is_come', 2)->count();
+        // الملغي لا يدخل في العدّ
+        $counted = $appointments->whereNull('cancelled_at');
+        $completed = $counted->where('is_come', 2)->count();
 
         return [
             'rows' => $rows,
             'summary' => [
-                'total' => $appointments->count(),
+                'total' => $counted->count(),
                 'completed' => $completed,
-                'pending' => $appointments->where('is_come', 0)->count(),
+                'pending' => $counted->where('is_come', 0)->count(),
+                'cancelled' => $appointments->count() - $counted->count(),
             ],
             'filters' => [
                 'from' => $from,
@@ -133,10 +137,11 @@ class ErpAppointmentReportService extends BaseService
             'start' => $appointment->start ? (string) $appointment->start : '—',
             'end' => $appointment->end ? (string) $appointment->end : '—',
             'card_id' => $appointment->card_id ?: '—',
-            'profile_name' => $profileName !== '' ? $profileName : '—',
+            'profile_name' => $profileName !== '' ? $profileName : ($appointment->guest_name ?: '—'),
             'doctor' => $this->parseDoctor($appointment->note),
             'is_come' => (int) $appointment->is_come,
-            'status_label' => $this->statusLabel((int) $appointment->is_come),
+            'status_label' => $appointment->cancelled_at ? 'ملغي' : $this->statusLabel((int) $appointment->is_come),
+            'cancelled' => (bool) $appointment->cancelled_at,
             'source' => $appointment->source ?: '—',
             'booker' => $appointment->user?->name ?: '—',
         ];

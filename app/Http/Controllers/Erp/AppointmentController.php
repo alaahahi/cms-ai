@@ -33,6 +33,7 @@ class AppointmentController extends Controller
             'rows' => $data['rows'],
             'summary' => $data['summary'],
             'filters' => $data['filters'],
+            'pendingRequests' => \App\Models\AppointmentRequest::where('status', 'pending')->orderBy('date')->orderBy('id')->get(),
             'doctors' => config('erp_doctors', []),
             'slots' => ErpAppointmentService::timeSlots(),
         ]);
@@ -51,14 +52,15 @@ class AppointmentController extends Controller
 
     public function store(StoreErpAppointmentRequest $request)
     {
-        $this->appointments->book(
+        $appointment = $this->appointments->book(
             $request->validated(),
             (int) $request->user()->id
         );
+        $wa = app(\App\Services\WhatsApp\WhatsAppService::class)->appointment($appointment, $request->input('doctor_name'), $request->validated());
 
         return redirect()
             ->route('erp.appointments.index')
-            ->with('success', 'تم حجز الموعد بنجاح');
+            ->with('success', 'تم حجز الموعد بنجاح'.($wa ? ' — '.$wa : ''));
     }
 
     public function attendance(Request $request, int $id)
@@ -66,9 +68,21 @@ class AppointmentController extends Controller
         $data = $request->validate(['attended' => 'required|boolean']);
 
         // Same values the legacy hospital screen writes: 2 = came, 0 = waiting.
-        \App\Models\Appointment::findOrFail($id)->update(['is_come' => $data['attended'] ? 2 : 0]);
+        \App\Models\Appointment::whereNull('cancelled_at')->findOrFail($id)->update(['is_come' => $data['attended'] ? 2 : 0]);
 
         return back()->with('success', $data['attended'] ? 'تم تأكيد الحضور' : 'أُعيد الموعد إلى الانتظار');
+    }
+
+    public function cancel(Request $request, int $id)
+    {
+        $data = $request->validate(['cancelled' => 'required|boolean']);
+
+        \App\Models\Appointment::findOrFail($id)->update([
+            'cancelled_at' => $data['cancelled'] ? now() : null,
+            'is_come' => 0,
+        ]);
+
+        return back()->with('success', $data['cancelled'] ? 'تم إلغاء الموعد' : 'أُعيد تفعيل الموعد');
     }
 
     public function destroy(int $id)

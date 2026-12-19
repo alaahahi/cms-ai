@@ -19,7 +19,6 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             AdminUserSeeder::class,
             FamilySubscriptionTypeSeeder::class,
-            HayatCommissionPlanSeeder::class,
             CardPriceSettingSeeder::class,
         ]);
     }

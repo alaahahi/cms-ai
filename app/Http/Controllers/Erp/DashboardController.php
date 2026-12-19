@@ -18,7 +18,7 @@ class DashboardController extends Controller
         return Inertia::render('Erp/Dashboard', [
             'stats' => $this->stats(),
             'week' => $this->week(),
-            'today' => $appointments->report(today()->toDateString(), today()->toDateString())['rows']->sortBy('start')->values()->take(6),
+            'today' => $appointments->report(today()->toDateString(), today()->toDateString())['rows']->where('cancelled', false)->sortBy('start')->values()->take(6),
             'actions' => [
                 [
                     'key' => 'card_registration',
@@ -49,7 +49,7 @@ class DashboardController extends Controller
                     'tone' => 'rose',
                     'badge' => '4',
                     'title' => 'المبيعات اليومية',
-                    'description' => 'تسجيل بيع يومي، شرائح العمولة، والتسوية الشهرية',
+                    'description' => 'تسجيل بيع يومي والتسوية الشهرية',
                     'route' => 'erp.sales.index',
                 ],
             ],
@@ -63,7 +63,7 @@ class DashboardController extends Controller
         return [
             'subscriptions_today' => Subscription::query()->whereDate('created_at', today())->count(),
             'subscriptions_active' => Subscription::query()->active()->count(),
-            'appointments_today' => Appointment::query()->whereDate('start', today())->count(),
+            'appointments_today' => Appointment::query()->whereNull('cancelled_at')->whereDate('start', today())->count(),
             'month_cards' => (int) (clone $monthSales)->sum('cards_count'),
             'month_sales' => (float) (clone $monthSales)->sum('amount'),
             'commissions_due' => (float) Commission::query()->pending()->sum('amount'),

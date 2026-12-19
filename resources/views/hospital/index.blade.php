@@ -244,6 +244,9 @@
             });
         })();
     </script>
+    <div id="hayat-assistant"></div>
+    @viteReactRefresh
+    @vite('resources/js/widget/main.tsx')
 </body>
 
 </html>

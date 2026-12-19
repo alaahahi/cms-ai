@@ -1,0 +1,32 @@
+/* مستقل عن تنسيق اللوحة: يعمل فوق الصفحة العامة */
+.ha-root { position: fixed; right: 20px; bottom: 20px; z-index: 1000; font: 15px/1.6 "Segoe UI", Tahoma, Arial, sans-serif; color: #122033; text-align: right; }
+.ha-root * { box-sizing: border-box; margin: 0; padding: 0; font-family: inherit; }
+.ha-root button { cursor: pointer; border: 0; font-size: 14px; }
+.ha-root .ha-launcher { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #00b2b2; color: #fff; font-size: 22px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.ha-panel { position: absolute; right: 0; bottom: 74px; display: flex; flex-direction: column; width: min(370px, calc(100vw - 32px)); height: min(560px, calc(100vh - 120px)); height: min(560px, calc(100dvh - 120px)); overflow: hidden; border-radius: 20px; background: #f3f6f8; box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
+.ha-panel[hidden] { display: none; }
+.ha-panel header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: #0b1a33; color: #fff; }
+.ha-panel h2 { font-size: 16px; }
+.ha-root .ha-panel header button { background: none; color: #fff; width: 32px; height: 32px; }
+.ha-chat { flex: 1; overflow-y: auto; padding: 14px; overscroll-behavior: contain; }
+.ha-root .ha-row { display: flex; margin-bottom: 8px; }
+.ha-root .ha-row--user { justify-content: flex-end; }
+.ha-root .ha-bubble { max-width: 85%; padding: 8px 12px; border-radius: 14px; background: #fff; white-space: pre-line; overflow-wrap: anywhere; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.ha-root .ha-row--user .ha-bubble { background: #00797a; color: #fff; }
+.ha-root .ha-card { display: block; width: 100%; padding: 12px; border-radius: 14px; background: #fff; color: #00797a; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.ha-root .ha-list { list-style: none; color: #122033; }
+.ha-root .ha-list li + li { border-top: 1px solid #e6ebef; margin-top: 8px; padding-top: 8px; }
+.ha-list small { display: block; color: #5d6b7c; }
+.ha-root .ha-options { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+.ha-root .ha-options button { padding: 8px 14px; border-radius: 999px; background: #fff; color: #00797a; border: 1px solid #00b2b2; }
+.ha-root .ha-options .ha-primary { background: #0b1a33; color: #fff; border-color: #0b1a33; }
+.ha-root .ha-form label { display: block; margin-bottom: 10px; color: #122033; font-size: 13px; }
+.ha-root .ha-form input, .ha-root .ha-form select { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid #cfd8df; border-radius: 10px; background: #fff; color: #122033; font-size: 16px; }
+.ha-form em { display: block; color: #c0262d; font-style: normal; font-size: 12px; }
+.ha-root .ha-locate { background: none; color: #00797a; margin-bottom: 10px; }
+.ha-root .ha-submit { width: 100%; padding: 10px; border-radius: 10px; background: #00797a; color: #fff; font-weight: 700; }
+.ha-root .ha-submit:disabled { opacity: .6; }
+.ha-root .ha-form .ha-trap { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.ha-root .ha-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+.ha-root .ha-slots button { padding: 8px 4px; border: 1px solid #cfd8df; border-radius: 10px; background: #fff; color: #122033; font-size: 12px; }
+.ha-root .ha-slots button[aria-pressed='true'] { background: #00797a; border-color: #00797a; color: #fff; }
