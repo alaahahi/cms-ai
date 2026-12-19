@@ -2,7 +2,7 @@ import CommandPalette from '@/Components/hc/command-palette';
 import { NAV_GROUPS, activeGroup, isCurrent, safeRoute } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { Link, usePage } from '@inertiajs/react';
-import { Bell, HeartPulse, LogOut, Menu, Plus, Search, Settings, X } from 'lucide-react';
+import { Bell, Ellipsis, HeartPulse, LogOut, Menu, Plus, Search, Settings, X } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
 
 const MOBILE_KEYS = ['home', 'subscriptions', 'appointments', 'sales'];
@@ -99,20 +99,21 @@ export default function AppLayout({ children }: { children: ReactNode; title?: s
                         <span className="text-muted ms-auto hidden text-sm sm:block">{current?.title}</span>
                         <div className="ms-auto flex items-center gap-2 sm:ms-3">{tools}</div>
                     </header>
-                    <main className="flex-1 px-4 pt-2 pb-24 sm:px-6 lg:px-14 lg:pb-10">{children}</main>
+                    <main className="flex-1 px-4 pt-2 pb-28 sm:px-6 lg:px-14 lg:pb-10">{children}</main>
                 </div>
             </div>
 
-            <nav aria-label="التنقل السريع" className="bg-surface fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] lg:hidden">
+            {/* شريط سفلي عائم، القسم الحالي بكبسولة بيضاء */}
+            <nav aria-label="التنقل السريع" className="bg-rail fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 grid grid-cols-5 gap-1 rounded-full p-1.5 shadow-2xl lg:hidden">
                 {NAV_GROUPS.filter((g) => MOBILE_KEYS.includes(g.key)).map((g) => (
-                    <Link key={g.key} href={safeRoute(g.items[0].route)} className={cn('flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold', group?.key === g.key ? 'text-teal' : 'text-muted')}>
+                    <Link key={g.key} href={safeRoute(g.items[0].route)} aria-current={group?.key === g.key ? 'page' : undefined} className={cn('flex flex-col items-center gap-0.5 rounded-full py-2 text-[11px] font-bold transition', group?.key === g.key ? 'bg-surface text-teal' : 'text-white/80')}>
                         <g.icon className="size-5" />
                         {g.title}
                     </Link>
                 ))}
-                <button type="button" className="text-muted flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold" onClick={() => setDrawer(true)}>
-                    <Menu className="size-5" />
-                    القائمة
+                <button type="button" className={cn('flex flex-col items-center gap-0.5 rounded-full py-2 text-[11px] font-bold transition', group && !MOBILE_KEYS.includes(group.key) ? 'bg-surface text-teal' : 'text-white/80')} onClick={() => setDrawer(true)}>
+                    <Ellipsis className="size-5" />
+                    المزيد
                 </button>
             </nav>
 
