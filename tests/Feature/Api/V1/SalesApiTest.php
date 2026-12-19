@@ -48,7 +48,7 @@ class SalesApiTest extends BaselineTestCase
 
         $create->assertCreated()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('data.amount', '500000.00');
+            ->assertJsonPath('data.amount', '75.00'); // المبلغ = سعر البطاقة × العدد، وليس القيمة المرسلة
 
         $commissionId = Commission::where('sales_rep_id', $rep->id)->value('id');
         $this->assertNotNull($commissionId);

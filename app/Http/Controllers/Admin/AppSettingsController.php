@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use App\Models\AppSettings;
 
@@ -19,8 +18,6 @@ class AppSettingsController extends Controller
         return Inertia::render('Admin/Settings/Index', [
             'settings' => $settings,
         ]);
-
-    
     }
 
     /**
@@ -31,33 +28,24 @@ class AppSettingsController extends Controller
         $validated = $request->validate([
             'key' => 'required|string|max:255',
             'value' => 'required|string',
-            'image' => 'nullable|image|mimes:jpg,jpeg,webp,png|max:2048', // صورة شريط التمرير
+            'image' => 'nullable|image|mimes:jpg,jpeg,webp,png|max:2048',
             'description' => 'nullable|string',
         ]);
 
-        // إذا كان الإعداد يحتوي على صورة
         if ($request->hasFile('image')) {
             $path = $request->file('image')->store('settings', 'public');
             $validated['value'] = $path;
         }
 
-        // تحديث الإعدادات باستخدام النموذج
-        if ($request->hasFile('image')) {
-            // رفع الصورة وحفظ المسار
-            $path = $request->file('image')->store('settings', 'public');
-            $validated['value'] = $path;
-        }
-        
-        // تحديث أو إدخال البيانات باستخدام Eloquent
         AppSettings::updateOrCreate(
-            ['key' => $validated['key']], // شرط البحث
+            ['key' => $validated['key']],
             [
                 'value' => $validated['value'],
-                'description' => $validated['description'],
+                'description' => $validated['description'] ?? null,
                 'type' => $request->hasFile('image') ? 'image' : 'string',
             ]
         );
-        
+
         return redirect()->back()->with('success', 'Setting updated successfully.');
     }
 }

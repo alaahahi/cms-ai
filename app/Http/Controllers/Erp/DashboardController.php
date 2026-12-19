@@ -3,65 +3,86 @@
 namespace App\Http\Controllers\Erp;
 
 use App\Http\Controllers\Controller;
-use App\Services\Analytics\AnalyticsService;
+use App\Models\Appointment;
+use App\Models\Commission;
+use App\Models\Sale;
+use App\Models\Subscription;
+use App\Services\Appointment\ErpAppointmentReportService;
+use Carbon\Carbon;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    public function __construct(private AnalyticsService $analytics)
-    {
-    }
-
-    public function index()
+    public function index(ErpAppointmentReportService $appointments)
     {
         return Inertia::render('Erp/Dashboard', [
-            'kpis' => $this->analytics->dashboardKpis(),
-            'costAnalysis' => $this->analytics->costAnalysis(),
-            'alerts' => $this->analytics->alerts(),
-            'flow' => [
+            'stats' => $this->stats(),
+            'week' => $this->week(),
+            'today' => $appointments->report(today()->toDateString(), today()->toDateString())['rows']->sortBy('start')->values()->take(6),
+            'actions' => [
                 [
-                    'key' => 'subscriptions',
-                    'step' => 1,
-                    'title' => 'الاشتراكات',
-                    'description' => 'إنشاء وإدارة اشتراكات المشتركين',
+                    'key' => 'card_registration',
+                    'tone' => 'teal',
+                    'badge' => '1',
+                    'title' => 'تسجيل البطاقة',
+                    'description' => 'إنشاء اشتراك جديد وإدخال بيانات المشترك ورقم البطاقة',
                     'route' => 'erp.subscriptions.index',
                 ],
                 [
-                    'key' => 'visits',
-                    'step' => 2,
-                    'title' => 'الزيارات والمزودين',
-                    'description' => 'تحقق التغطية وتسجيل زيارات المختبر/الطبيب',
-                    'route' => 'erp.visits.index',
+                    'key' => 'appointment_booking',
+                    'tone' => 'sky',
+                    'badge' => '2',
+                    'title' => 'المواعيد',
+                    'description' => 'عرض الحجوزات وحجز موعد جديد',
+                    'route' => 'erp.appointments.index',
                 ],
                 [
-                    'key' => 'sales',
-                    'step' => 3,
-                    'title' => 'المبيعات',
-                    'description' => 'تسجيل البيع وحساب العمولات والأهداف',
+                    'key' => 'sales_reps',
+                    'tone' => 'amber',
+                    'badge' => '3',
+                    'title' => 'المندوبين',
+                    'description' => 'تسجيل مندوب مبيعات وإدارة الحساب',
+                    'route' => 'erp.sales-reps.index',
+                ],
+                [
+                    'key' => 'daily_sales',
+                    'tone' => 'rose',
+                    'badge' => '4',
+                    'title' => 'المبيعات اليومية',
+                    'description' => 'تسجيل بيع يومي، شرائح العمولة، والتسوية الشهرية',
                     'route' => 'erp.sales.index',
-                ],
-                [
-                    'key' => 'tickets',
-                    'step' => 4,
-                    'title' => 'خدمة العملاء',
-                    'description' => 'التذاكر والمتابعة حتى الإغلاق',
-                    'route' => 'erp.tickets.index',
-                ],
-                [
-                    'key' => 'invoices',
-                    'step' => 5,
-                    'title' => 'المحاسبة',
-                    'description' => 'الفواتير والدفع ومستحقات المزودين',
-                    'route' => 'erp.invoices.index',
-                ],
-                [
-                    'key' => 'analytics',
-                    'step' => 6,
-                    'title' => 'التحليلات',
-                    'description' => 'مؤشرات الأداء والتكاليف والتنبيهات',
-                    'route' => 'erp.analytics.index',
                 ],
             ],
         ]);
+    }
+
+    private function stats(): array
+    {
+        $monthSales = Sale::query()->completed()->whereDate('sale_date', '>=', now()->startOfMonth()->toDateString());
+
+        return [
+            'subscriptions_today' => Subscription::query()->whereDate('created_at', today())->count(),
+            'subscriptions_active' => Subscription::query()->active()->count(),
+            'appointments_today' => Appointment::query()->whereDate('start', today())->count(),
+            'month_cards' => (int) (clone $monthSales)->sum('cards_count'),
+            'month_sales' => (float) (clone $monthSales)->sum('amount'),
+            'commissions_due' => (float) Commission::query()->pending()->sum('amount'),
+        ];
+    }
+
+    /** Cards sold on each of the last 7 days, oldest first. */
+    private function week(): array
+    {
+        $sold = Sale::query()
+            ->completed()
+            ->whereDate('sale_date', '>=', today()->subDays(6)->toDateString())
+            ->get(['sale_date', 'cards_count'])
+            ->groupBy(fn (Sale $sale) => $sale->sale_date->toDateString());
+
+        return collect(range(6, 0))->map(function (int $back) use ($sold) {
+            $date = Carbon::today()->subDays($back)->toDateString();
+
+            return ['date' => $date, 'cards' => (int) ($sold->get($date)?->sum('cards_count') ?? 0)];
+        })->all();
     }
 }

@@ -20,9 +20,15 @@ use App\Http\Controllers\Erp\SubscriptionController as ErpSubscriptionController
 use App\Http\Controllers\Erp\ProviderController as ErpProviderController;
 use App\Http\Controllers\Erp\VisitController as ErpVisitController;
 use App\Http\Controllers\Erp\SalesController as ErpSalesController;
+use App\Http\Controllers\Erp\SalesRepController as ErpSalesRepController;
+use App\Http\Controllers\Erp\AppointmentController as ErpAppointmentController;
+use App\Http\Controllers\Erp\CommissionPlanController as ErpCommissionPlanController;
+use App\Http\Controllers\Erp\CommissionSettlementController as ErpCommissionSettlementController;
 use App\Http\Controllers\Erp\TicketController as ErpTicketController;
 use App\Http\Controllers\Erp\InvoiceController as ErpInvoiceController;
 use App\Http\Controllers\Erp\AnalyticsController as ErpAnalyticsController;
+use App\Http\Controllers\Erp\SubscriptionReportController as ErpSubscriptionReportController;
+use App\Http\Controllers\Erp\AppointmentReportController as ErpAppointmentReportController;
 
 
 
@@ -36,10 +42,6 @@ use App\Http\Controllers\Erp\AnalyticsController as ErpAnalyticsController;
 | contains the "web" middleware group. Now create something great!
 |
 */
-Route::get('link', function () {
-    Artisan::call('storage:link');
-    return "yes link";
-});
 
 Route::resource('/users', UserController::class)->middleware(['auth', 'verified']);
 
@@ -72,8 +74,19 @@ Route::group(['middleware' => ['auth','verified']], function () {
         Route::get('/', [ErpDashboardController::class, 'index'])->name('dashboard');
 
         Route::get('subscriptions', [ErpSubscriptionController::class, 'index'])->name('subscriptions.index');
+        Route::get('subscriptions/check-card-number', [ErpSubscriptionController::class, 'checkCardNumber'])->name('subscriptions.check-card-number');
         Route::post('subscriptions', [ErpSubscriptionController::class, 'store'])->name('subscriptions.store');
+        Route::put('subscriptions/{id}', [ErpSubscriptionController::class, 'update'])->whereNumber('id')->name('subscriptions.update');
+        Route::delete('subscriptions/{id}', [ErpSubscriptionController::class, 'destroy'])->whereNumber('id')->name('subscriptions.destroy');
+        Route::post('subscriptions/{id}/restore', [ErpSubscriptionController::class, 'restore'])->whereNumber('id')->name('subscriptions.restore');
         Route::get('subscriptions/{id}', [ErpSubscriptionController::class, 'show'])->whereNumber('id')->name('subscriptions.show');
+
+        Route::get('appointments', [ErpAppointmentController::class, 'index'])->name('appointments.index');
+        Route::get('appointments/book', [ErpAppointmentController::class, 'create'])->name('appointments.create');
+        Route::post('appointments', [ErpAppointmentController::class, 'store'])->name('appointments.store');
+        Route::delete('appointments/{id}', [ErpAppointmentController::class, 'destroy'])->whereNumber('id')->name('appointments.destroy');
+        Route::post('appointments/{id}/attendance', [ErpAppointmentController::class, 'attendance'])->whereNumber('id')->name('appointments.attendance');
+        Route::post('appointments/{id}/restore', [ErpAppointmentController::class, 'restore'])->whereNumber('id')->name('appointments.restore');
 
         Route::get('providers', [ErpProviderController::class, 'index'])->name('providers.index');
         Route::post('providers/verify-coverage', [ErpProviderController::class, 'verifyCoverage'])->name('providers.verify');
@@ -81,10 +94,18 @@ Route::group(['middleware' => ['auth','verified']], function () {
         Route::get('visits', [ErpVisitController::class, 'index'])->name('visits.index');
         Route::post('visits', [ErpVisitController::class, 'store'])->name('visits.store');
 
+        Route::get('sales-reps', [ErpSalesRepController::class, 'index'])->name('sales-reps.index');
+        Route::post('sales-reps', [ErpSalesRepController::class, 'store'])->name('sales-reps.store');
+        Route::put('sales-reps/{id}', [ErpSalesRepController::class, 'update'])->whereNumber('id')->name('sales-reps.update');
+
         Route::get('sales', [ErpSalesController::class, 'index'])->name('sales.index');
         Route::post('sales', [ErpSalesController::class, 'store'])->name('sales.store');
-        Route::post('sales/targets', [ErpSalesController::class, 'storeTarget'])->name('sales.targets.store');
-        Route::post('sales/commissions/{id}/pay', [ErpSalesController::class, 'payCommission'])->whereNumber('id')->name('sales.commissions.pay');
+
+        Route::get('commission-tiers', [ErpCommissionPlanController::class, 'edit'])->name('commission-tiers.edit');
+        Route::put('commission-tiers', [ErpCommissionPlanController::class, 'update'])->name('commission-tiers.update');
+
+        Route::get('settlements', [ErpCommissionSettlementController::class, 'index'])->name('settlements.index');
+        Route::post('settlements/pay', [ErpCommissionSettlementController::class, 'pay'])->name('settlements.pay');
 
         Route::get('tickets', [ErpTicketController::class, 'index'])->name('tickets.index');
         Route::post('tickets', [ErpTicketController::class, 'store'])->name('tickets.store');
@@ -101,6 +122,11 @@ Route::group(['middleware' => ['auth','verified']], function () {
 
         Route::get('analytics', [ErpAnalyticsController::class, 'index'])->name('analytics.index');
         Route::post('analytics/snapshot', [ErpAnalyticsController::class, 'snapshot'])->name('analytics.snapshot');
+
+        Route::get('reports/subscriptions', [ErpSubscriptionReportController::class, 'index'])->name('reports.subscriptions.index');
+        Route::get('reports/subscriptions/export', [ErpSubscriptionReportController::class, 'export'])->name('reports.subscriptions.export');
+        Route::get('reports/appointments', [ErpAppointmentReportController::class, 'index'])->name('reports.appointments.index');
+        Route::get('reports/appointments/export', [ErpAppointmentReportController::class, 'export'])->name('reports.appointments.export');
     });
 
     // Legacy dashboard kept for parallel run
@@ -217,61 +243,70 @@ Route::group(['middleware' => ['auth','verified']], function () {
     Route::get('new_phone',[PhoneController::class, 'new_phone'])->name('new_phone');
  });
 
- Route::get('document/{id}', [FormRegistrationController::class, 'document'])->name('document');
- Route::get('show/{id}', [FormRegistrationController::class, 'showfile'])->name('show');
- Route::get('card',[FormRegistrationController::class, 'saved'])->name('card');
- Route::get('hospitalPrint',[HospitalController::class, 'hospitalPrint'])->name('hospitalPrint');
-Route::get('car_check',[DashboardController::class, 'car_check'])->name('car_check');
-Route::get('image',[DashboardController::class, 'image'])->name('image');
-Route::post('/extract-phones', [DashboardController::class, 'extractPhonesFromImage'])->name('extract-phones');
+// عامة عن قصد: رمز QR المطبوع على البطاقة يفتح هذه الصفحة
+Route::get('show/{id}', [FormRegistrationController::class, 'showfile'])->name('show');
 
-// صفحة التحقق من أرقام الواتساب
-Route::get('whatsapp-checker', function () {
-    return view('whatsapp-checker');
-})->name('whatsapp-checker');
+// أدوات داخلية (استيراد، واتساب، طباعة) — تتطلب تسجيل الدخول
+Route::group(['middleware' => ['auth', 'verified']], function () {
+    Route::get('link', function () {
+        Artisan::call('storage:link');
+        return "yes link";
+    });
 
-Route::get('whatsapp-system', function () {
-    return view('index-whatsapp');
-})->name('whatsapp-system');
+    Route::get('document/{id}', [FormRegistrationController::class, 'document'])->name('document');
+    Route::get('card',[FormRegistrationController::class, 'saved'])->name('card');
+    Route::get('hospitalPrint',[HospitalController::class, 'hospitalPrint'])->name('hospitalPrint');
+    Route::get('car_check',[DashboardController::class, 'car_check'])->name('car_check');
+    Route::get('image',[DashboardController::class, 'image'])->name('image');
+    Route::post('/extract-phones', [DashboardController::class, 'extractPhonesFromImage'])->name('extract-phones');
 
-// صفحة استيراد الأرقام
-Route::get('import-numbers', function () {
-    return view('import-numbers');
-})->name('import-numbers');
+    // صفحة التحقق من أرقام الواتساب
+    Route::get('whatsapp-checker', function () {
+       return view('whatsapp-checker');
+    })->name('whatsapp-checker');
 
-// صفحة استيراد وفلترة متقدمة
-Route::get('import-filter-check', function () {
-    return view('import-filter-check-v2');
-})->name('import-filter-check');
+    Route::get('whatsapp-system', function () {
+       return view('index-whatsapp');
+    })->name('whatsapp-system');
 
-// صفحة استيراد مباشر إلى data_cv
-Route::get('import-data-cv-direct', function () {
-    return view('import-data-cv-direct');
-})->name('import-data-cv-direct');
+    // صفحة استيراد الأرقام
+    Route::get('import-numbers', function () {
+       return view('import-numbers');
+    })->name('import-numbers');
 
-// صفحة استيراد مقسم
-Route::get('import-data-cv-split', function () {
-    return view('import-data-cv-split');
-})->name('import-data-cv-split');
+    // صفحة استيراد وفلترة متقدمة
+    Route::get('import-filter-check', function () {
+       return view('import-filter-check-v2');
+    })->name('import-filter-check');
 
-// صفحة استيراد مباشر بسيط (POST عادي)
-Route::get('import-data-cv-simple', function () {
-    return view('import-data-cv-simple');
-})->name('import-data-cv-simple');
+    // صفحة استيراد مباشر إلى data_cv
+    Route::get('import-data-cv-direct', function () {
+       return view('import-data-cv-direct');
+    })->name('import-data-cv-direct');
 
-Route::post('import-data-cv-simple', [App\Http\Controllers\ImportController::class, 'importToDataCvSimple'])->name('import-data-cv-simple.post');
+    // صفحة استيراد مقسم
+    Route::get('import-data-cv-split', function () {
+       return view('import-data-cv-split');
+    })->name('import-data-cv-split');
 
-// صفحة إدارة data_cv (مدمجة - استيراد + عرض + إدارة)
-Route::match(['get', 'post'], 'data-cv-manage', [App\Http\Controllers\ImportController::class, 'manageDataCv'])->name('data-cv-manage');
-Route::get('data-cv-moved', [App\Http\Controllers\ImportController::class, 'showMovedData'])->name('data-cv-moved');
+    // صفحة استيراد مباشر بسيط (POST عادي)
+    Route::get('import-data-cv-simple', function () {
+       return view('import-data-cv-simple');
+    })->name('import-data-cv-simple');
 
-// صفحة إدارة Queue Worker
-Route::get('queue-manage', [App\Http\Controllers\QueueController::class, 'index'])->name('queue-manage');
+    Route::post('import-data-cv-simple', [App\Http\Controllers\ImportController::class, 'importToDataCvSimple'])->name('import-data-cv-simple.post');
 
-// الصفحة الرئيسية - توجيه تلقائي
-Route::get('whatsapp', function () {
-    return view('index-whatsapp');
-})->name('whatsapp-index');
+    // صفحة إدارة data_cv (مدمجة - استيراد + عرض + إدارة)
+    Route::match(['get', 'post'], 'data-cv-manage', [App\Http\Controllers\ImportController::class, 'manageDataCv'])->name('data-cv-manage');
+    Route::get('data-cv-moved', [App\Http\Controllers\ImportController::class, 'showMovedData'])->name('data-cv-moved');
 
- 
+    // صفحة إدارة Queue Worker
+    Route::get('queue-manage', [App\Http\Controllers\QueueController::class, 'index'])->name('queue-manage');
+
+    // الصفحة الرئيسية - توجيه تلقائي
+    Route::get('whatsapp', function () {
+       return view('index-whatsapp');
+    })->name('whatsapp-index');
+});
+
 require __DIR__.'/auth.php';

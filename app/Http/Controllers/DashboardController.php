@@ -38,7 +38,7 @@ class DashboardController extends Controller
        // $client = new Client( $this->url, 'masterKey');
        // $results = $client->stats();
         //dd($results);
-        return Inertia::render('dashboard', ['url'=>$this->url]);   
+        return Inertia::render('Dashboard', ['url'=>$this->url]);   
 
     }
     public function index(Request $request)

@@ -15,12 +15,12 @@ class StoreSaleRequest extends FormRequest
     {
         return [
             'sales_rep_id' => 'required|integer|exists:sales_reps,id',
+            'card_id' => 'nullable|integer|exists:card,id',
             'subscription_id' => 'nullable|integer|exists:subscriptions,id',
             'subscription_type_id' => 'nullable|integer|exists:subscription_types,id',
-            'amount' => 'required|numeric|min:0',
-            'cards_count' => 'nullable|integer|min:1',
-            'sale_date' => 'nullable|date',
-            'notes' => 'nullable|string',
+            'cards_count' => 'required|integer|min:1',
+            'sale_date' => 'required|date',
+            'notes' => 'nullable|string|max:1000',
         ];
     }
 }

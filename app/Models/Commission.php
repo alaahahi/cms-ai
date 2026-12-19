@@ -37,6 +37,11 @@ class Commission extends Model
         return $this->belongsTo(Sale::class);
     }
 
+    public function lines()
+    {
+        return $this->hasMany(CommissionLine::class);
+    }
+
     public function scopePending($query)
     {
         return $query->where('status', self::STATUS_PENDING);

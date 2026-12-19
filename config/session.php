@@ -31,7 +31,7 @@ return [
     |
     */
 
-    'lifetime' => env('SESSION_LIFETIME', 525600), // سنة واحدة (365 يوم × 24 ساعة × 60 دقيقة)
+    'lifetime' => env('SESSION_LIFETIME', 43200), // شهر (30 يوماً)
 
     'expire_on_close' => false,
 
