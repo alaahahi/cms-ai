@@ -115,7 +115,7 @@ class SubscriptionController extends Controller
 
         return redirect()
             ->route('erp.subscriptions.index')
-            ->with('success', 'تم إنشاء الاشتراك #'.($subscription->subscription_number ?? $profile->card_number));
+            ->with('success', 'تم إدخال البطاقة #'.($subscription->subscription_number ?? $profile->card_number));
     }
 
     public function update(UpdateSubscriptionRequest $request, int $id)
@@ -127,7 +127,7 @@ class SubscriptionController extends Controller
 
         return redirect()
             ->route('erp.subscriptions.index')
-            ->with('success', 'تم تحديث الاشتراك');
+            ->with('success', 'تم تحديث البطاقة');
     }
 
     public function show(int $id)
@@ -149,7 +149,7 @@ class SubscriptionController extends Controller
 
         return redirect()
             ->route('erp.subscriptions.index')
-            ->with('success', 'تم حذف الاشتراك');
+            ->with('success', 'تم حذف البطاقة');
     }
 
     public function restore(int $id)
@@ -159,6 +159,6 @@ class SubscriptionController extends Controller
 
         return redirect()
             ->route('erp.subscriptions.index')
-            ->with('success', 'تم استعادة الاشتراك');
+            ->with('success', 'تم استعادة البطاقة');
     }
 }

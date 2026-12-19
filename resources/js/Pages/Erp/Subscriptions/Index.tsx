@@ -139,7 +139,7 @@ export default function SubscriptionsIndex({
         setShowBooking(true);
     };
 
-    // "اشتراك جديد" from anywhere lands here with ?new=1.
+    // "إدخال بطاقة" from anywhere lands here with ?new=1.
     useEffect(() => {
         if (new URLSearchParams(window.location.search).get('new')) openCreate();
     }, [pageUrl]);
@@ -227,14 +227,14 @@ export default function SubscriptionsIndex({
     };
 
     return (
-        <AppLayout title="الاشتراكات">
-            <Head title="الاشتراكات" />
+        <AppLayout title="البطاقات">
+            <Head title="البطاقات" />
             <PageHeader
-                title={viewingTrash ? 'المحذوفات' : 'الاشتراكات'}
+                title={viewingTrash ? 'المحذوفات' : 'البطاقات'}
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
                         <ToolbarButton onClick={toggleTrash} danger={!viewingTrash}>
-                            {viewingTrash ? 'الاشتراكات' : 'المحذوفات'}
+                            {viewingTrash ? 'البطاقات' : 'المحذوفات'}
                         </ToolbarButton>
                         {!viewingTrash && (
                             <ToolbarButton primary onClick={openCreate}>
@@ -349,7 +349,7 @@ export default function SubscriptionsIndex({
 
             <Modal
                 show={showForm}
-                title={isEditing ? 'تعديل' : 'جديد'}
+                title={isEditing ? 'تعديل بطاقة' : 'إدخال بطاقة'}
                 busy={form.processing || cardCheckLoading}
                 onClose={() => {
                     if (!form.processing && !cardCheckLoading) {

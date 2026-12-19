@@ -52,7 +52,7 @@ class SubscriptionReportService extends BaseService
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('الاشتراكات');
+        $sheet->setTitle('البطاقات');
 
         $headers = [
             'رقم البطاقة',

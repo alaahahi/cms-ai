@@ -39,7 +39,7 @@ export default function Dashboard({ actions = [], stats, week = [], today = [] }
                 <div>
                     <h1 className="text-3xl font-bold">أهلاً، {props.auth?.user?.name}</h1>
                     <p className="text-muted mt-1">
-                        لديك {stats.appointments_today} موعد اليوم و{stats.subscriptions_today} اشتراك جديد.
+                        لديك {stats.appointments_today} موعد اليوم و{stats.subscriptions_today} بطاقة جديدة.
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -49,7 +49,7 @@ export default function Dashboard({ actions = [], stats, week = [], today = [] }
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-                <StatCard label="اشتراكات نشطة" value={money(stats.subscriptions_active)} hint={`${stats.subscriptions_today} جديد اليوم`} icon={CreditCard} href={safeRoute('erp.subscriptions.index')} />
+                <StatCard label="بطاقات فعّالة" value={money(stats.subscriptions_active)} hint={`${stats.subscriptions_today} جديدة اليوم`} icon={CreditCard} href={safeRoute('erp.subscriptions.index')} />
                 <StatCard label="مواعيد اليوم" value={money(stats.appointments_today)} icon={CalendarDays} tone="sky" href={safeRoute('erp.appointments.index')} />
                 <StatCard label="مبيعات الشهر" value={money(stats.month_sales)} hint={`${stats.month_cards} بطاقة`} icon={Store} tone="peach" href={safeRoute('erp.sales.index')} />
                 <StatCard label="عمولات مستحقة" value={money(stats.commissions_due)} hint="غير مسددة" icon={Wallet} tone="sand" href={safeRoute('erp.settlements.index')} />

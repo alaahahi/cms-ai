@@ -84,7 +84,7 @@ export default function AppLayout({ children }: { children: ReactNode; title?: s
                             </button>
                             <Link href={`${safeRoute('erp.subscriptions.index')}?new=1`} className="bg-navy hover:bg-ink hidden h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-white sm:flex">
                                 <Plus className="size-4" />
-                                اشتراك جديد
+                                إدخال بطاقة
                             </Link>
                             <span className="bg-mint text-teal grid size-10 shrink-0 place-items-center rounded-full font-bold" title={userName}>
                                 {userName.slice(0, 1)}

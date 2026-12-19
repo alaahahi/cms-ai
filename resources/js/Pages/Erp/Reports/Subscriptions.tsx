@@ -105,9 +105,9 @@ export default function SubscriptionsReport({
     ];
 
     return (
-        <AppLayout title="تقرير الاشتراكات">
-            <Head title="تقرير الاشتراكات" />
-            <PageHeader title="تقرير الاشتراكات الشهري" subtitle="تصفية حسب الشهر والسنة مع تصدير Excel" />
+        <AppLayout title="تقرير البطاقات">
+            <Head title="تقرير البطاقات" />
+            <PageHeader title="تقرير البطاقات الشهري" subtitle="تصفية حسب الشهر والسنة مع تصدير Excel" />
             <Flash message={flash?.success} />
 
             <Card className="mb-5 p-4">
@@ -148,7 +148,7 @@ export default function SubscriptionsReport({
             </div>
 
             <Card className="overflow-hidden">
-                <DataTable columns={columns} rows={rows} emptyTitle="لا توجد اشتراكات لهذه الفترة" />
+                <DataTable columns={columns} rows={rows} emptyTitle="لا توجد بطاقات لهذه الفترة" />
             </Card>
         </AppLayout>
     );

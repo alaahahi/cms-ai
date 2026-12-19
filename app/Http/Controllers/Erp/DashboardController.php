@@ -25,7 +25,7 @@ class DashboardController extends Controller
                     'tone' => 'teal',
                     'badge' => '1',
                     'title' => 'تسجيل البطاقة',
-                    'description' => 'إنشاء اشتراك جديد وإدخال بيانات المشترك ورقم البطاقة',
+                    'description' => 'إدخال بطاقة جديدة وبيانات المشترك',
                     'route' => 'erp.subscriptions.index',
                 ],
                 [

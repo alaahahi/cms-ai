@@ -8,11 +8,11 @@ export const NAV_GROUPS: NavGroup[] = [
     { key: 'home', title: 'الرئيسية', icon: LayoutGrid, items: [{ title: 'نظرة عامة', route: 'erp.dashboard' }] },
     {
         key: 'subscriptions',
-        title: 'الاشتراكات',
+        title: 'البطاقات',
         icon: CreditCard,
         items: [
-            { title: 'الاشتراكات', route: 'erp.subscriptions.index' },
-            { title: 'تقرير الاشتراكات', route: 'erp.reports.subscriptions.index' },
+            { title: 'البطاقات', route: 'erp.subscriptions.index' },
+            { title: 'تقرير البطاقات', route: 'erp.reports.subscriptions.index' },
         ],
     },
     {
