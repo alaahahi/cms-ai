@@ -4,9 +4,9 @@
 Illuminate\Support\Facades\Route::prefix('widget')->group(function () {
     Illuminate\Support\Facades\Route::get('bootstrap', [App\Http\Controllers\Api\WidgetController::class, 'bootstrap']);
     Illuminate\Support\Facades\Route::get('nodes/{id}', [App\Http\Controllers\Api\WidgetController::class, 'nodes'])->whereNumber('id');
-    Illuminate\Support\Facades\Route::post('appointment-request', [App\Http\Controllers\Api\WidgetController::class, 'appointmentRequest'])->middleware('throttle:5,1');
-    Illuminate\Support\Facades\Route::post('card-check', [App\Http\Controllers\Api\WidgetController::class, 'cardCheck'])->middleware(['throttle:5,1,card-check', 'throttle:30,1440,card-check-day']);
-    Illuminate\Support\Facades\Route::post('card-request', [App\Http\Controllers\Api\WidgetController::class, 'cardRequest'])->middleware('throttle:5,1');
+    Illuminate\Support\Facades\Route::post('appointment-request', [App\Http\Controllers\Api\WidgetController::class, 'appointmentRequest'])->middleware(['throttle:5,1', App\Http\Middleware\VerifyTurnstile::class]);
+    Illuminate\Support\Facades\Route::post('card-check', [App\Http\Controllers\Api\WidgetController::class, 'cardCheck'])->middleware(['throttle:5,1,card-check', 'throttle:30,1440,card-check-day', App\Http\Middleware\VerifyTurnstile::class]);
+    Illuminate\Support\Facades\Route::post('card-request', [App\Http\Controllers\Api\WidgetController::class, 'cardRequest'])->middleware(['throttle:5,1', App\Http\Middleware\VerifyTurnstile::class]);
 });
 
 use Illuminate\Http\Request;

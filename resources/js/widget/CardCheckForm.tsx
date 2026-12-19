@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Turnstile } from './Turnstile';
 import { api, ApiError } from './api';
 
 export function CardCheckForm({ onMissing }: { onMissing: () => void }) {
@@ -6,6 +7,8 @@ export function CardCheckForm({ onMissing }: { onMissing: () => void }) {
     const [busy, setBusy] = useState(false);
     const [result, setResult] = useState<{ registered: boolean; name: string | null } | null>(null);
     const [failure, setFailure] = useState('');
+    const [token, setToken] = useState('');
+    const [attempt, setAttempt] = useState(0);
 
     const submit = async (e: FormEvent) => {
         e.preventDefault();
@@ -13,14 +16,15 @@ export function CardCheckForm({ onMissing }: { onMissing: () => void }) {
         setFailure('');
         setResult(null);
         try {
-            const found = await api.checkCard(number);
+            const found = await api.checkCard(number, token);
             setResult(found);
             if (!found.registered) onMissing();
         } catch (err) {
-            if (err instanceof ApiError && err.status === 422) setFailure(err.fields.card_number?.[0] ?? 'رقم غير صحيح');
+            if (err instanceof ApiError && err.status === 422) setFailure(err.fields.turnstile?.[0] ?? err.fields.card_number?.[0] ?? 'رقم غير صحيح');
             else setFailure(err instanceof ApiError && err.status === 429 ? 'محاولات كثيرة، حاول لاحقاً.' : 'تعذر الفحص، حاول مرة ثانية.');
         } finally {
             setBusy(false);
+            setAttempt((n) => n + 1);
         }
     };
 
@@ -44,6 +48,7 @@ export function CardCheckForm({ onMissing }: { onMissing: () => void }) {
                     ✓ البطاقة مسجّلة{result.name && <> باسم <b>{result.name}</b></>}
                 </p>
             )}
+            <Turnstile attempt={attempt} onToken={setToken} />
             {failure && <em role="alert">{failure}</em>}
             <button type="submit" className="ha-submit" disabled={busy}>
                 {busy ? 'جارِ الفحص…' : 'تحقق'}

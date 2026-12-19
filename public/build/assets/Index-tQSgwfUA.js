@@ -1,0 +1,1 @@
+import{j as o}from"./client-AOuonjQT.js";import t from"./ComingSoon-CSYC4U6q.js";import"./app-layout-CHhxT3r_.js";import"./ui-Des0NAtj.js";import"./app-DRSS41cK.js";function n(){return o.jsx(t,{title:"قيد التحويل"})}export{n as default};

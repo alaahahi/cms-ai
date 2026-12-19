@@ -24,6 +24,12 @@ class AppointmentRequestTest extends BaselineTestCase
         $this->postJson('/api/widget/appointment-request', $data + ['slot' => '10:00-11:00'])->assertCreated();
         $this->postJson('/api/widget/appointment-request', $data + ['slot' => '10:00-11:00'])->assertCreated();
 
+        // رقم بطاقة غير مسجل يُرفض، والمسجل يُقبل
+        $this->postJson('/api/widget/appointment-request', $data + ['slot' => '10:00-11:00', 'card_number' => '999999'])->assertJsonValidationErrors('card_number');
+        \App\Models\Profile::forceCreate(['card_number' => '5501', 'name' => 'صاحب البطاقة', 'user_id' => $user->id]);
+        $this->postJson('/api/widget/appointment-request', ['phone' => '07709998877'] + $data + ['slot' => '10:00-11:00', 'card_number' => '5501'])->assertCreated();
+        AppointmentRequest::where('card_number', '5501')->delete();
+
         $this->assertSame(1, AppointmentRequest::count());
         $this->assertSame(0, Appointment::count());
 

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Turnstile } from './Turnstile';
 import { api, ApiError, type BookingRequest, type Doctor } from './api';
 
 const day = (offset: number) => {
@@ -13,6 +14,8 @@ export function BookingRequestForm({ doctors, doctor, onDone }: { doctors: Docto
     const [errors, setErrors] = useState<Record<string, string[]>>({});
     const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
     const [failure, setFailure] = useState('');
+    const [token, setToken] = useState('');
+    const [attempt, setAttempt] = useState(0);
 
     const set = (name: keyof BookingRequest, value: string) => setData((d) => ({ ...d, [name]: value }));
     const slots = doctors.find((d) => d.name === data.doctor_name)?.slots ?? [];
@@ -28,11 +31,12 @@ export function BookingRequestForm({ doctors, doctor, onDone }: { doctors: Docto
         setErrors({});
         setFailure('');
         try {
-            const { message } = await api.requestAppointment(data);
+            const { message } = await api.requestAppointment({ ...data, turnstile_token: token });
             setState('sent');
             onDone(message);
         } catch (err) {
             setState('idle');
+            setAttempt((n) => n + 1);
             if (err instanceof ApiError && err.status === 422) setErrors(err.fields);
             else setFailure(err instanceof ApiError && err.status === 429 ? 'محاولات كثيرة، انتظر دقيقة.' : 'تعذر الإرسال، حاول مرة ثانية.');
         }
@@ -88,6 +92,8 @@ export function BookingRequestForm({ doctors, doctor, onDone }: { doctors: Docto
                 {error('card_number')}
             </label>
             <input className="ha-trap" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={data.website} onChange={(e) => set('website', e.target.value)} />
+            <Turnstile attempt={attempt} onToken={setToken} />
+            {error('turnstile')}
             {failure && <em role="alert">{failure}</em>}
             <button type="submit" className="ha-submit" disabled={state === 'sending'}>
                 {state === 'sending' ? 'جارِ الإرسال…' : 'أرسل طلب الحجز'}

@@ -11,11 +11,16 @@ export type WidgetNode = {
 
 export type Doctor = { name: string; specialty: string; slots: string[] };
 
-export type Bootstrap = { title: string; welcome: string; nodes: WidgetNode[]; doctors: Doctor[] };
+export type Bootstrap = { turnstile?: string | null; title: string; welcome: string; nodes: WidgetNode[]; doctors: Doctor[] };
 
 export type BookingRequest = { name: string; phone: string; card_number: string; doctor_name: string; date: string; slot: string; website: string };
 
 export type CardRequest = { name: string; phone: string; location: string; address: string; website: string };
+
+/** فارغ يعني أن الحماية غير مفعّلة */
+export let turnstileKey = '';
+
+type Guarded = { turnstile_token?: string };
 
 export class ApiError extends Error {
     constructor(public status: number, public fields: Record<string, string[]> = {}) {
@@ -35,9 +40,13 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 }
 
 export const api = {
-    bootstrap: () => request<Bootstrap>('bootstrap'),
+    bootstrap: () =>
+        request<Bootstrap>('bootstrap').then((data) => {
+            turnstileKey = data.turnstile || '';
+            return data;
+        }),
     children: (id: number) => request<{ nodes: WidgetNode[] }>(`nodes/${id}`),
-    requestAppointment: (payload: BookingRequest) => request<{ message: string }>('appointment-request', payload),
-    checkCard: (card_number: string) => request<{ registered: boolean; name: string | null }>('card-check', { card_number }),
-    requestCard: (payload: CardRequest) => request<{ message: string }>('card-request', payload),
+    requestAppointment: (payload: BookingRequest & Guarded) => request<{ message: string }>('appointment-request', payload),
+    checkCard: (card_number: string, turnstile_token?: string) => request<{ registered: boolean; name: string | null }>('card-check', { card_number, turnstile_token }),
+    requestCard: (payload: CardRequest & Guarded) => request<{ message: string }>('card-request', payload),
 };

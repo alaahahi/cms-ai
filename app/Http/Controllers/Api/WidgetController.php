@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\VerifyTurnstile;
 use App\Support\Phone;
 use App\Models\AppointmentRequest;
 use App\Models\AssistantNode;
@@ -27,6 +28,7 @@ class WidgetController extends Controller
             'welcome' => 'أهلاً بك 👋 كيف أقدر أساعدك؟',
             'nodes' => $this->children(null),
             'doctors' => DoctorShift::doctors(),
+            'turnstile' => VerifyTurnstile::siteKey(),
         ]);
     }
 
@@ -47,18 +49,9 @@ class WidgetController extends Controller
             ['card_number' => 'رقم البطاقة']
         )['card_number'];
 
-        // الملغاة (results = 2) تُعامل كغير مسجلة
-        $name = Profile::where('card_number', $number)
-            ->where(fn ($q) => $q->whereNull('results')->orWhere('results', '!=', 2))
-            ->value('name');
+        [$registered, $name] = $this->findCard($number);
 
-        $subscription = $name ? null : Subscription::with('members')
-            ->where('subscription_number', $number)
-            ->where('status', '!=', Subscription::STATUS_CANCELLED)
-            ->first();
-        $name = $name ?: $subscription?->members->firstWhere('relation', 'self')?->name;
-
-        return response()->json(['registered' => (bool) ($name || $subscription), 'name' => $name]);
+        return response()->json(['registered' => $registered, 'name' => $name]);
     }
 
     public function cardRequest(Request $request)
@@ -106,7 +99,12 @@ class WidgetController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:120',
             'phone' => ['required', 'string', 'regex:'.Phone::REGEX],
-            'card_number' => ['nullable', 'string', 'regex:/^[0-9]{1,30}$/'],
+            // من يكتب رقم بطاقة يجب أن تكون مسجلة بالنظام
+            'card_number' => ['nullable', 'bail', 'string', 'regex:/^[0-9]{1,30}$/', function ($attribute, $value, $fail) {
+                if (! $this->findCard($value)[0]) {
+                    $fail('هذه البطاقة غير مسجلة. تأكد من الرقم أو اتركه فارغاً.');
+                }
+            }],
             'doctor_name' => ['required', 'string', Rule::in($doctors->keys())],
             'date' => 'required|date_format:Y-m-d|after_or_equal:today|before_or_equal:'.today()->addDays(60)->toDateString(),
             'slot' => ['required', 'string', Rule::in($doctors->get((string) $request->input('doctor_name'))['slots'] ?? [])],
@@ -150,5 +148,22 @@ class WidgetController extends Controller
                     ? collect(config('erp_doctors', []))->map(fn ($d) => ['name' => $d['name'], 'detail' => $d['specialty'] ?? ''])->values()
                     : [],
             ])->all();
+    }
+
+    /** @return array{0: bool, 1: ?string} هل البطاقة مسجلة، واسم صاحبها */
+    private function findCard(string $number): array
+    {
+        // الملغاة (results = 2) تُعامل كغير مسجلة
+        $name = Profile::where('card_number', $number)
+            ->where(fn ($q) => $q->whereNull('results')->orWhere('results', '!=', 2))
+            ->value('name');
+
+        $subscription = $name ? null : Subscription::with('members')
+            ->where('subscription_number', $number)
+            ->where('status', '!=', Subscription::STATUS_CANCELLED)
+            ->first();
+        $name = $name ?: $subscription?->members->firstWhere('relation', 'self')?->name;
+
+        return [(bool) ($name || $subscription), $name];
     }
 }

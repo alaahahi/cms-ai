@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Turnstile } from './Turnstile';
 import { api, ApiError, type CardRequest } from './api';
 
 const FIELDS = [
@@ -13,6 +14,8 @@ export function CardRequestForm({ onDone }: { onDone: (message: string) => void 
     const [errors, setErrors] = useState<Record<string, string[]>>({});
     const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
     const [failure, setFailure] = useState('');
+    const [token, setToken] = useState('');
+    const [attempt, setAttempt] = useState(0);
 
     const set = (name: keyof CardRequest, value: string) => setData((d) => ({ ...d, [name]: value }));
 
@@ -31,11 +34,12 @@ export function CardRequestForm({ onDone }: { onDone: (message: string) => void 
         setErrors({});
         setFailure('');
         try {
-            const { message } = await api.requestCard(data);
+            const { message } = await api.requestCard({ ...data, turnstile_token: token });
             setState('sent');
             onDone(message);
         } catch (error) {
             setState('idle');
+            setAttempt((n) => n + 1);
             if (error instanceof ApiError && error.status === 422) setErrors(error.fields);
             else setFailure(error instanceof ApiError && error.status === 429 ? 'محاولات كثيرة، انتظر دقيقة.' : 'تعذر الإرسال، حاول مرة ثانية.');
         }
@@ -58,6 +62,8 @@ export function CardRequestForm({ onDone }: { onDone: (message: string) => void 
                 </button>
             )}
             <input className="ha-trap" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={data.website} onChange={(e) => set('website', e.target.value)} />
+            <Turnstile attempt={attempt} onToken={setToken} />
+            {errors.turnstile && <em role="alert">{errors.turnstile[0]}</em>}
             {failure && <em role="alert">{failure}</em>}
             <button type="submit" className="ha-submit" disabled={state === 'sending'}>
                 {state === 'sending' ? 'جارِ الإرسال…' : 'أرسل الطلب'}
