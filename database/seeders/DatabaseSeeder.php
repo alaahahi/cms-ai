@@ -17,6 +17,10 @@ class DatabaseSeeder extends Seeder
         $this->call([
             UserTypeSeeder::class,
             RolePermissionSeeder::class,
+            AdminUserSeeder::class,
+            FamilySubscriptionTypeSeeder::class,
+            HayatCommissionPlanSeeder::class,
+            CardPriceSettingSeeder::class,
         ]);
     }
 }

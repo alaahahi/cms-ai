@@ -1,21 +1,44 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-@media (min-width: 640px) {
-    table {
-      display: inline-table !important;
+@theme {
+    --font-sans: 'Urbanist', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+
+    --color-canvas: #dfe8e7;
+    --color-shell: #f4f8f7;
+    --color-surface: #fdfefe;
+    --color-ink: #10212a;
+    --color-muted: #5b6b73;
+    --color-line: #e0e9e8;
+    --color-navy: #1f3a4a;
+    --color-rail: #4f6b7c;
+    --color-mint: #d8f5ee;
+    --color-teal: #1f7a68;
+
+    --shadow-card: 0 1px 2px rgb(16 33 42 / 0.04), 0 8px 24px -16px rgb(16 33 42 / 0.18);
+}
+
+@layer base {
+    * {
+        border-color: var(--color-line);
     }
-
-    thead tr:not(:first-child) {
-      display: none;
+    body {
+        background: var(--color-canvas);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
     }
-  }
+    button:not(:disabled),
+    select {
+        cursor: pointer;
+    }
+    :focus-visible {
+        outline: 2px solid var(--color-teal);
+        outline-offset: 2px;
+    }
+}
 
-  td:not(:last-child) {
-    border-bottom: 0;
-  }
-
-  th:not(:last-child) {
-    border-bottom: 2px solid rgba(0, 0, 0, .1);
-  }
+@layer components {
+    .control {
+        @apply h-11 w-full rounded-xl border bg-surface px-3.5 text-sm outline-none transition focus:border-teal focus:ring-4 focus:ring-teal/10;
+    }
+}

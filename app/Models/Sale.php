@@ -17,7 +17,9 @@ class Sale extends Model
         'subscription_id',
         'legacy_profile_id',
         'subscription_type_id',
+        'card_id',
         'amount',
+        'unit_price',
         'cards_count',
         'sale_date',
         'status',
@@ -27,7 +29,8 @@ class Sale extends Model
 
     protected $casts = [
         'amount' => 'decimal:2',
-        'sale_date' => 'date',
+        'unit_price' => 'decimal:2',
+        'sale_date' => 'date:Y-m-d',
     ];
 
     public function salesRep()
@@ -45,8 +48,18 @@ class Sale extends Model
         return $this->belongsTo(SubscriptionType::class);
     }
 
+    public function card()
+    {
+        return $this->belongsTo(Card::class, 'card_id');
+    }
+
     public function commission()
     {
         return $this->hasOne(Commission::class);
+    }
+
+    public function scopeCompleted($query)
+    {
+        return $query->where('status', self::STATUS_COMPLETED);
     }
 }

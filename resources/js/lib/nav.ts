@@ -1,0 +1,68 @@
+import { CalendarDays, CreditCard, LayoutGrid, Settings, Store, Wallet } from 'lucide-react';
+import { ComponentType } from 'react';
+
+export type NavItem = { title: string; route: string };
+export type NavGroup = { key: string; title: string; icon: ComponentType<{ className?: string }>; items: NavItem[] };
+
+export const NAV_GROUPS: NavGroup[] = [
+    { key: 'home', title: 'الرئيسية', icon: LayoutGrid, items: [{ title: 'نظرة عامة', route: 'erp.dashboard' }] },
+    {
+        key: 'subscriptions',
+        title: 'الاشتراكات',
+        icon: CreditCard,
+        items: [
+            { title: 'الاشتراكات', route: 'erp.subscriptions.index' },
+            { title: 'تقرير الاشتراكات', route: 'erp.reports.subscriptions.index' },
+        ],
+    },
+    {
+        key: 'appointments',
+        title: 'المواعيد',
+        icon: CalendarDays,
+        items: [
+            { title: 'الحجوزات', route: 'erp.appointments.index' },
+            { title: 'حجز موعد', route: 'erp.appointments.create' },
+        ],
+    },
+    {
+        key: 'sales',
+        title: 'المبيعات',
+        icon: Store,
+        items: [
+            { title: 'المبيعات اليومية', route: 'erp.sales.index' },
+            { title: 'المندوبين', route: 'erp.sales-reps.index' },
+        ],
+    },
+    {
+        key: 'commissions',
+        title: 'العمولات',
+        icon: Wallet,
+        items: [
+            { title: 'التسوية الشهرية', route: 'erp.settlements.index' },
+            { title: 'شرائح العمولة', route: 'erp.commission-tiers.edit' },
+        ],
+    },
+    { key: 'settings', title: 'الإعدادات', icon: Settings, items: [{ title: 'إعدادات التطبيق', route: 'settings' }] },
+];
+
+export function safeRoute(name: string, params?: unknown) {
+    try {
+        return route(name, params);
+    } catch {
+        return '#';
+    }
+}
+
+export function isCurrent(item: NavItem) {
+    try {
+        // `/dashboard` and `/erp` both serve the home page.
+        if (item.route === 'erp.dashboard') return !!(route().current('erp.dashboard') || route().current('dashboard'));
+        return !!route().current(item.route);
+    } catch {
+        return false;
+    }
+}
+
+export function activeGroup() {
+    return NAV_GROUPS.find((g) => g.items.some(isCurrent));
+}

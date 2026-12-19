@@ -1,19 +1,16 @@
-<!DOCTYPE >
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" html style="direction: rtl;">
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="rtl">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title inertia>الهدف المباشر - العقد الإلكتروني</title>
-        <link rel="stylesheet" href="https://fonts.bunny.net/css2?family=Nunito:wght@400;600;700&display=swap">
-        <link href="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.css" rel="stylesheet" />
-          
+        <title inertia>بطاقة الحياة</title>
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link href="https://fonts.bunny.net/css?family=urbanist:400,500,600,700|ibm-plex-sans-arabic:400,500,600,700" rel="stylesheet" />
         @routes
-        @vite('resources/js/app.js')
+        @vite(['resources/css/app.css', 'resources/js/app.tsx'])
         @inertiaHead
     </head>
     <body class="font-sans antialiased">
         @inertia
-        <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/simple-datatables@latest" type="text/javascript"></script>
     </body>
 </html>
