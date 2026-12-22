@@ -17,6 +17,7 @@ class UserTypeSeeder extends Seeder
             ['name' => 'account'],
             ['name' => 'hospital'],
             ['name' => 'mobile'],
+            ['name' => 'erp_entry'],
         ];
 
         foreach ($types as $type) {

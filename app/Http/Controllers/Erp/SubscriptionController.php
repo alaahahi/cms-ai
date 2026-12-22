@@ -11,6 +11,7 @@ use App\Services\WhatsApp\WhatsAppService;
 use App\Models\AppSettings;
 use App\Support\CardNumber;
 use App\Services\Appointment\ErpAppointmentService;
+use App\Services\Subscription\ContractService;
 use App\Services\Subscription\SubscriptionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -116,6 +117,7 @@ class SubscriptionController extends Controller
     public function store(StoreSubscriptionRequest $request)
     {
         $data = $request->validated();
+        unset($data['contract']);
         $data['user_id'] = $request->user()->id;
         $data['results'] = 1;
         $data['created'] = $data['card_date'] ?? today()->toDateString();
@@ -127,6 +129,10 @@ class SubscriptionController extends Controller
         $subscription = $this->subscriptions->findByCardNumber($profile->card_number);
         // تاريخ البطاقة هو تاريخ الشراء، والصلاحية موحّدة من الإعدادات
         $subscription?->update(['purchase_date' => $data['card_date'] ?? today()->toDateString(), 'end_date' => AppSettings::cardExpiry()]);
+
+        if ($subscription && $request->hasFile('contract')) {
+            app(ContractService::class)->attach($subscription, $request->file('contract'), $request->user()->id);
+        }
 
         $number = $subscription->subscription_number ?? $profile->card_number;
         $wa = $request->boolean('send_wa')
@@ -144,9 +150,14 @@ class SubscriptionController extends Controller
         abort_unless($subscription instanceof Subscription, 404);
 
         $data = $request->validated();
+        unset($data['contract']);
         $this->subscriptions->updateFromPayload($subscription, $data);
         if (! empty($data['card_date'])) {
             $subscription->refresh()->update(['purchase_date' => $data['card_date']]);
+        }
+
+        if ($request->hasFile('contract')) {
+            app(ContractService::class)->attach($subscription, $request->file('contract'), $request->user()->id);
         }
 
         return redirect()

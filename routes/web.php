@@ -73,12 +73,19 @@ Route::group(['middleware' => ['auth','verified']], function () {
     Route::prefix('erp')->name('erp.')->group(function () {
         Route::get('/', [ErpDashboardController::class, 'index'])->name('dashboard');
 
+        Route::get('users', [App\Http\Controllers\Erp\UserAccountController::class, 'index'])->name('users.index');
+        Route::post('users', [App\Http\Controllers\Erp\UserAccountController::class, 'store'])->name('users.store');
+        Route::delete('users/{id}', [App\Http\Controllers\Erp\UserAccountController::class, 'destroy'])->whereNumber('id')->name('users.destroy');
+
         Route::get('subscriptions', [ErpSubscriptionController::class, 'index'])->name('subscriptions.index');
         Route::get('subscriptions/check-card-number', [ErpSubscriptionController::class, 'checkCardNumber'])->name('subscriptions.check-card-number');
         Route::post('subscriptions', [ErpSubscriptionController::class, 'store'])->name('subscriptions.store');
         Route::put('subscriptions/{id}', [ErpSubscriptionController::class, 'update'])->whereNumber('id')->name('subscriptions.update');
         Route::delete('subscriptions/{id}', [ErpSubscriptionController::class, 'destroy'])->whereNumber('id')->name('subscriptions.destroy');
         Route::post('subscriptions/{id}/restore', [ErpSubscriptionController::class, 'restore'])->whereNumber('id')->name('subscriptions.restore');
+        Route::post('subscriptions/{id}/contract', [App\Http\Controllers\Erp\SubscriptionContractController::class, 'store'])->whereNumber('id')->name('subscriptions.contract.store');
+        Route::get('subscriptions/{id}/contract', [App\Http\Controllers\Erp\SubscriptionContractController::class, 'show'])->whereNumber('id')->name('subscriptions.contract.show');
+        Route::delete('subscriptions/{id}/contract', [App\Http\Controllers\Erp\SubscriptionContractController::class, 'destroy'])->whereNumber('id')->name('subscriptions.contract.destroy');
         Route::get('subscriptions/{id}', [ErpSubscriptionController::class, 'show'])->whereNumber('id')->name('subscriptions.show');
 
         Route::get('appointments', [ErpAppointmentController::class, 'index'])->name('appointments.index');

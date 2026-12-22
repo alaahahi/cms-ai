@@ -56,6 +56,12 @@ class Subscription extends Model
         return $this->hasMany(Document::class);
     }
 
+    /** عقد البطاقة (ملف واحد) */
+    public function contract()
+    {
+        return $this->hasOne(Document::class)->where('type', 'contract')->latest('id');
+    }
+
     public function renewals()
     {
         return $this->hasMany(RenewalHistory::class);

@@ -1,6 +1,7 @@
 import AppLayout from '@/Layouts/app-layout';
 import CardForm, { type Holder } from '@/Components/hc/card-form';
 import BookingForm from '@/Components/hc/booking-form';
+import { ContractPreview, fileSize, contractProblem, type Contract } from '@/Components/hc/contract-field';
 import { LifeCard } from '@/Components/hc/life-card';
 import { Modal } from '@/Components/hc/modal';
 import { Badge, Flash, PageHeader, ToolbarButton } from '@/Components/hc/ui';
@@ -23,6 +24,7 @@ type Sub = {
     members?: Member[];
     legacy_profile?: { name?: string; phone_number?: string; card_number?: string; address?: string; family_name?: string };
     subscriber?: { name?: string };
+    contract?: Contract | null;
 };
 
 type Doctor = { name: string; specialty?: string };
@@ -108,7 +110,12 @@ export default function SubscriptionsIndex({
         source: 'erp',
         send_wa: false,
         wa_message: '',
+        contract: null as File | null,
     });
+    const [showContract, setShowContract] = useState(false);
+    const [deletingContract, setDeletingContract] = useState(false);
+    const [contractUpload, setContractUpload] = useState<number | null>(null);
+    const [contractNote, setContractNote] = useState('');
 
     const isEditing = editingId != null;
 
@@ -126,7 +133,7 @@ export default function SubscriptionsIndex({
 
     const resetForm = () => {
         form.reset();
-        form.setData({ name: '', phone_number: '', card_number: '', card_date: today(), address: '', family_name: '', status: 'active', source: 'erp', send_wa: false, wa_message: '' });
+        form.setData({ name: '', phone_number: '', card_number: '', card_date: today(), address: '', family_name: '', status: 'active', source: 'erp', send_wa: false, wa_message: '', contract: null });
         form.clearErrors();
         setCardCheckError('');
         setHolder(null);
@@ -152,6 +159,7 @@ export default function SubscriptionsIndex({
             source: item.source || 'erp',
             send_wa: false,
             wa_message: '',
+            contract: null,
         });
         form.clearErrors();
         setCardCheckError('');
@@ -243,8 +251,46 @@ export default function SubscriptionsIndex({
                 }
             },
         };
-        if (isEditing && editingId) form.put(route('erp.subscriptions.update', editingId), opts);
+        // الملف يحتاج multipart؛ التعديل يُرسل POST مع _method=put، ولا يُرسل الحقل إن لم يُختر ملف
+        form.transform(({ contract, ...rest }) => ({ ...rest, ...(contract ? { contract } : {}), ...(isEditing ? { _method: 'put' } : {}) }));
+        if (isEditing && editingId) form.post(route('erp.subscriptions.update', editingId), { ...opts, forceFormData: true });
         else form.post(route('erp.subscriptions.store'), opts);
+    };
+
+    // بعد الرفع أو الحذف تتغير القائمة، فنحدّث البطاقة المفتوحة
+    useEffect(() => {
+        setActiveItem((current) => (current ? subscriptions.find((s) => s.id === current.id) ?? current : current));
+    }, [subscriptions]);
+
+    const openContract = (item: Sub) => {
+        setActiveItem(item);
+        setShowContract(true);
+    };
+
+    const deleteContract = () => {
+        if (!activeItem || !window.confirm('حذف عقد البطاقة نهائياً؟')) return;
+        router.delete(route('erp.subscriptions.contract.destroy', activeItem.id), {
+            preserveScroll: true,
+            onStart: () => setDeletingContract(true),
+            onSuccess: () => setShowContract(false),
+            onFinish: () => setDeletingContract(false),
+        });
+    };
+
+    // رفع عقد لبطاقة موجودة من نافذة التفاصيل
+    const uploadContract = (item: Sub, file?: File | null) => {
+        if (!file) return;
+        const problem = contractProblem(file);
+        setContractNote(problem);
+        if (problem) return;
+        router.post(route('erp.subscriptions.contract.store', item.id), { contract: file }, {
+            forceFormData: true,
+            preserveScroll: true,
+            onProgress: (event) => setContractUpload(event?.percentage ?? 0),
+            onStart: () => setContractUpload(0),
+            onError: (errors) => setContractNote(errors.contract || 'تعذر رفع العقد'),
+            onFinish: () => setContractUpload(null),
+        });
     };
 
     const toggleTrash = () => {
@@ -286,6 +332,11 @@ export default function SubscriptionsIndex({
                 <ToolbarButton small onClick={() => { setActiveItem(item); setShowDetails(true); }}>
                     عرض
                 </ToolbarButton>
+                {item.contract && (
+                    <ToolbarButton small onClick={() => openContract(item)}>
+                        📎 العقد
+                    </ToolbarButton>
+                )}
                 <ToolbarButton small onClick={() => openEdit(item)}>
                     تعديل
                 </ToolbarButton>
@@ -454,6 +505,15 @@ export default function SubscriptionsIndex({
                     holder={holder}
                     saving={form.processing}
                     onSendWa={(send) => form.setData((data) => ({ ...data, send_wa: send }))}
+                    contract={form.data.contract}
+                    onContract={(file) => form.setData((data) => ({ ...data, contract: file }))}
+                    contractError={form.errors.contract}
+                    progress={form.processing && form.data.contract ? form.progress?.percentage ?? 0 : null}
+                    existingContract={isEditing ? subscriptions.find((x) => x.id === editingId)?.contract : null}
+                    onViewContract={() => {
+                        const current = subscriptions.find((x) => x.id === editingId);
+                        if (current) openContract(current);
+                    }}
                     recentAddresses={recentAddresses}
                     expiry={isEditing ? subscriptions.find((x) => x.id === editingId)?.end_date : cardExpiry}
                     statusOptions={isEditing ? statusOptions.map((value) => ({ value, label: statusLabel(value) })) : undefined}
@@ -481,6 +541,31 @@ export default function SubscriptionsIndex({
                                 ))}
                             </div>
                         )}
+                        <div className="space-y-2 rounded-2xl border p-3 text-start">
+                            <p className="text-sm font-semibold">عقد البطاقة</p>
+                            {activeItem.contract ? (
+                                <div className="flex items-center justify-between gap-2">
+                                    <p className="text-muted min-w-0 truncate text-xs" dir="auto">
+                                        {[activeItem.contract.original_name, fileSize(activeItem.contract.size)].filter(Boolean).join(' · ')}
+                                    </p>
+                                    <ToolbarButton small primary onClick={() => openContract(activeItem)}>
+                                        عرض العقد
+                                    </ToolbarButton>
+                                </div>
+                            ) : (
+                                <label className="hover:bg-ink/5 flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-dashed px-3 py-2 text-sm">
+                                    <span className="text-muted">لا يوجد عقد، ارفع ملف PDF أو صورة</span>
+                                    <span className="text-teal font-semibold">{contractUpload !== null ? `${contractUpload}%` : 'رفع عقد'}</span>
+                                    <input type="file" hidden disabled={contractUpload !== null} accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => { uploadContract(activeItem, e.target.files?.[0]); e.target.value = ''; }} />
+                                </label>
+                            )}
+                            {contractUpload !== null && (
+                                <div className="bg-ink/10 h-2 overflow-hidden rounded-full" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={contractUpload}>
+                                    <div className="bg-teal h-full rounded-full transition-all" style={{ width: `${contractUpload}%` }} />
+                                </div>
+                            )}
+                            {contractNote && <p role="alert" className="text-xs font-semibold text-red-600">{contractNote}</p>}
+                        </div>
                         <div className="grid grid-cols-2 gap-2">
                             <ToolbarButton primary className="h-10 w-full" onClick={() => openBooking(activeItem)}>
                                 حجز موعد
@@ -507,6 +592,15 @@ export default function SubscriptionsIndex({
                     />
                 )}
             </Modal>
+            <ContractPreview
+                show={showContract}
+                title={activeItem ? subscriberNameOf(activeItem) : ''}
+                contract={activeItem?.contract}
+                url={activeItem ? route('erp.subscriptions.contract.show', activeItem.id) : ''}
+                deleting={deletingContract}
+                onDelete={deleteContract}
+                onClose={() => setShowContract(false)}
+            />
         </AppLayout>
     );
 }

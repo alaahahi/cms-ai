@@ -1,3 +1,4 @@
+import { ContractField, type Contract } from '@/Components/hc/contract-field';
 import { ModalFooter } from '@/Components/hc/modal';
 import { Field, SelectField, TextAreaField, ToolbarButton } from '@/Components/hc/ui';
 import WhatsAppField from '@/Components/hc/whatsapp-field';
@@ -33,6 +34,12 @@ export default function CardForm({
     recentAddresses = [],
     onSendWa,
     expiry,
+    contract,
+    onContract,
+    contractError,
+    progress,
+    existingContract,
+    onViewContract,
 }: {
     data: Data;
     errors: Partial<Record<keyof Data, string>>;
@@ -48,6 +55,12 @@ export default function CardForm({
     recentAddresses?: string[];
     onSendWa: (send: boolean) => void;
     expiry?: string | null;
+    contract: File | null;
+    onContract: (file: File | null) => void;
+    contractError?: string;
+    progress: number | null;
+    existingContract?: Contract | null;
+    onViewContract?: () => void;
 }) {
     const steps = [
         { label: 'الاسم', done: !!data.name.trim() },
@@ -147,6 +160,8 @@ export default function CardForm({
 
             <TextAreaField label="أفراد العائلة" rows={2} value={data.family_name} onChange={(e) => set('family_name', e.target.value)} placeholder="أحمد، فاطمة" />
 
+            <ContractField file={contract} onFile={onContract} error={contractError} progress={progress} existing={existingContract} onViewExisting={onViewContract} />
+
             {!statusOptions && (
                 <WhatsAppField
                     type="card"
@@ -163,7 +178,7 @@ export default function CardForm({
                     إلغاء
                 </ToolbarButton>
                 <ToolbarButton type="submit" primary disabled={saving || checking || !!cardError}>
-                    {saving ? 'جارِ الحفظ…' : 'حفظ'}
+                    {saving ? (progress !== null && contract ? `جارِ الرفع ${progress}%` : 'جارِ الحفظ…') : 'حفظ'}
                 </ToolbarButton>
             </ModalFooter>
         </form>

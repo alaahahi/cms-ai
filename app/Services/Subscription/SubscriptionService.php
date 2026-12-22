@@ -119,7 +119,7 @@ class SubscriptionService extends BaseService
 
     public function listAll(?string $status = null, ?string $q = null, int $limit = 200, bool $trashed = false): Collection
     {
-        $query = Subscription::with(['members', 'type', 'subscriber', 'legacyProfile'])->orderByDesc('id');
+        $query = Subscription::with(['members', 'type', 'subscriber', 'legacyProfile', 'contract'])->orderByDesc('id');
 
         if ($trashed) {
             $query->onlyTrashed();

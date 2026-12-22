@@ -59,12 +59,13 @@ class UpdateSubscriptionRequest extends FormRequest
             'address' => 'nullable|string',
             'family_name' => 'nullable|string',
             'status' => 'nullable|string|in:pending,active,expired,cancelled',
+            'contract' => ['nullable', 'file', 'mimes:'.\App\Services\Subscription\ContractService::MIMES, 'max:'.\App\Services\Subscription\ContractService::MAX_KB],
         ];
     }
 
     public function messages(): array
     {
-        return [
+        return \App\Http\Controllers\Erp\SubscriptionContractController::messages() + [
             'phone_number.regex' => Phone::MESSAGE,
             'card_number.required' => 'رقم البطاقة مطلوب',
             'card_number.regex' => 'رقم البطاقة أرقام فقط',

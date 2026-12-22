@@ -1,6 +1,6 @@
-import { NAV_GROUPS, safeRoute } from '@/lib/nav';
+import { safeRoute, visibleGroups } from '@/lib/nav';
 import { cn } from '@/lib/utils';
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 
@@ -8,8 +8,9 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
     const [query, setQuery] = useState('');
     const [index, setIndex] = useState(0);
     const q = query.trim();
+    const access = (usePage().props as { access?: string[] | null }).access;
 
-    const pages = NAV_GROUPS.flatMap((g) => g.items.map((item) => ({ label: item.title, hint: g.title, href: safeRoute(item.route) }))).filter(
+    const pages = visibleGroups(access).flatMap((g) => g.items.map((item) => ({ label: item.title, hint: g.title, href: safeRoute(item.route) }))).filter(
         (p) => !q || `${p.label} ${p.hint}`.includes(q),
     );
     const results = q

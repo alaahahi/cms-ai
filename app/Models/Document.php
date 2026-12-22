@@ -9,11 +9,16 @@ class Document extends Model
 {
     use HasFactory;
 
+    /** المسار الداخلي لا يُرسل للواجهة */
+    protected $hidden = ['path'];
+
     protected $fillable = [
         'subscription_id',
         'type',
         'path',
         'original_name',
+        'mime',
+        'size',
         'uploaded_by',
     ];
 

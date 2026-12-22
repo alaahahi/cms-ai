@@ -1,11 +1,12 @@
 import { activeGroup, isCurrent, safeRoute } from '@/lib/nav';
 import { cn } from '@/lib/utils';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { CheckCircle2, Inbox } from 'lucide-react';
 import { ButtonHTMLAttributes, ComponentType, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, forwardRef } from 'react';
 
 export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
-    const tabs = activeGroup()?.items ?? [];
+    const access = (usePage().props as { access?: string[] | null }).access;
+    const tabs = activeGroup(access)?.items ?? [];
 
     return (
         <div className="mb-6">

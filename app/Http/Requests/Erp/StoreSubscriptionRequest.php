@@ -55,12 +55,13 @@ class StoreSubscriptionRequest extends FormRequest
             'wa_message' => 'nullable|string|max:2000',
             'family_name' => 'nullable|string',
             'source' => 'nullable|string|max:50',
+            'contract' => ['nullable', 'file', 'mimes:'.\App\Services\Subscription\ContractService::MIMES, 'max:'.\App\Services\Subscription\ContractService::MAX_KB],
         ];
     }
 
     public function messages(): array
     {
-        return [
+        return \App\Http\Controllers\Erp\SubscriptionContractController::messages() + [
             'phone_number.regex' => Phone::MESSAGE,
             'card_number.required' => 'رقم البطاقة مطلوب',
             'card_number.regex' => 'رقم البطاقة أرقام فقط',

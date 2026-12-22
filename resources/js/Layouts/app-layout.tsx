@@ -1,5 +1,5 @@
 import CommandPalette from '@/Components/hc/command-palette';
-import { NAV_GROUPS, activeGroup, isCurrent, safeRoute } from '@/lib/nav';
+import { activeGroup, allows, isCurrent, safeRoute, visibleGroups } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { Link, usePage } from '@inertiajs/react';
 import { Bell, Ellipsis, HeartPulse, LogOut, Menu, Plus, Search, Settings, X } from 'lucide-react';
@@ -21,7 +21,9 @@ export default function AppLayout({ children }: { children: ReactNode; title?: s
     const [drawer, setDrawer] = useState(false);
     const [search, setSearch] = useState(false);
     const userName = props.auth?.user?.name || 'مستخدم';
-    const group = activeGroup();
+    const access = (props as { access?: string[] | null }).access;
+    const groups = visibleGroups(access);
+    const group = activeGroup(access);
     const current = group?.items.find(isCurrent);
     const pending = (props as { pendingBookings?: number }).pendingBookings ?? 0;
     const round = 'bg-surface text-ink hover:bg-ink/5 relative grid size-10 shrink-0 place-items-center rounded-full border';
@@ -37,9 +39,11 @@ export default function AppLayout({ children }: { children: ReactNode; title?: s
                 <Bell className="size-4" />
                 {pending > 0 && <span className="absolute top-1.5 right-2 size-2 rounded-full bg-amber-500" />}
             </Link>
-            <Link href={safeRoute('settings')} aria-label="الإعدادات" title="الإعدادات" className={cn(round, 'hidden sm:grid')}>
-                <Settings className="size-4" />
-            </Link>
+            {allows(access, 'settings') && (
+                <Link href={safeRoute('settings')} aria-label="الإعدادات" title="الإعدادات" className={cn(round, 'hidden sm:grid')}>
+                    <Settings className="size-4" />
+                </Link>
+            )}
             <Link href={safeRoute('logout')} method="post" as="button" aria-label="تسجيل الخروج" title={`${userName} — تسجيل الخروج`} className={cn(round, 'bg-mint text-teal group font-bold')}>
                 <span className="group-hover:hidden">{userName.slice(0, 1)}</span>
                 <LogOut className="hidden size-4 group-hover:block" />
@@ -68,7 +72,7 @@ export default function AppLayout({ children }: { children: ReactNode; title?: s
         <div className="min-h-screen lg:relative lg:flex lg:h-screen lg:p-5 lg:ps-[3.25rem]">
             {/* شريط أيقونات عائم، واسم القسم يظهر عند المرور */}
             <nav aria-label="الأقسام" className="bg-rail absolute start-5 top-1/2 z-30 hidden w-16 -translate-y-1/2 flex-col items-center gap-2 rounded-full py-4 text-white shadow-2xl lg:flex">
-                {NAV_GROUPS.map((g) => (
+                {groups.map((g) => (
                     <Link
                         key={g.key}
                         href={safeRoute(g.items[0].route)}
@@ -104,8 +108,8 @@ export default function AppLayout({ children }: { children: ReactNode; title?: s
             </div>
 
             {/* شريط سفلي عائم، القسم الحالي بكبسولة بيضاء */}
-            <nav aria-label="التنقل السريع" className="bg-rail fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 grid grid-cols-5 gap-1 rounded-full p-1.5 shadow-2xl lg:hidden">
-                {NAV_GROUPS.filter((g) => MOBILE_KEYS.includes(g.key)).map((g) => (
+            <nav aria-label="التنقل السريع" className="bg-rail fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 grid auto-cols-fr grid-flow-col gap-1 rounded-full p-1.5 shadow-2xl lg:hidden">
+                {groups.filter((g) => MOBILE_KEYS.includes(g.key)).map((g) => (
                     <Link key={g.key} href={safeRoute(g.items[0].route)} aria-current={group?.key === g.key ? 'page' : undefined} className={cn('flex flex-col items-center gap-0.5 rounded-full py-2 text-[11px] font-bold transition', group?.key === g.key ? 'bg-surface text-teal' : 'text-white/80')}>
                         <g.icon className="size-5" />
                         {g.title}
@@ -130,7 +134,7 @@ export default function AppLayout({ children }: { children: ReactNode; title?: s
                         </div>
                         {/* الأقسام الأساسية فقط؛ الصفحات الفرعية أزرار داخل كل قسم */}
                         <nav aria-label="الأقسام" className="grid grid-cols-2 gap-3">
-                            {NAV_GROUPS.map((g) => (
+                            {groups.map((g) => (
                                 <Link
                                     key={g.key}
                                     href={safeRoute(g.items[0].route)}

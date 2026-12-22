@@ -52,7 +52,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { title: 'دوام الأطباء', route: 'erp.doctor-shifts.index' },
         ],
     },
-    { key: 'settings', title: 'الإعدادات', icon: Settings, items: [{ title: 'سعر البطاقة والإعدادات', route: 'settings' }, { title: 'الواتساب', route: 'erp.whatsapp.index' }, { title: 'الصيانة واللوج', route: 'erp.maintenance.index' }] },
+    { key: 'settings', title: 'الإعدادات', icon: Settings, items: [{ title: 'سعر البطاقة والإعدادات', route: 'settings' }, { title: 'الواتساب', route: 'erp.whatsapp.index' }, { title: 'المستخدمون', route: 'erp.users.index' }, { title: 'الصيانة واللوج', route: 'erp.maintenance.index' }] },
 ];
 
 export function safeRoute(name: string, params?: unknown) {
@@ -73,6 +73,17 @@ export function isCurrent(item: NavItem) {
     }
 }
 
-export function activeGroup() {
-    return NAV_GROUPS.find((g) => g.items.some(isCurrent));
+/** هل الصفحة مسموحة؟ access = أنماط المستخدم المقيّد (يدعم *)، أو فارغ إن لم يكن مقيّداً */
+export function allows(access: string[] | null | undefined, name: string) {
+    if (!access) return true;
+    return access.some((pattern) => new RegExp('^' + pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(name));
+}
+
+/** الأقسام والتابات التي يراها المستخدم فقط */
+export function visibleGroups(access?: string[] | null): NavGroup[] {
+    return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((item) => allows(access, item.route)) })).filter((g) => g.items.length);
+}
+
+export function activeGroup(access?: string[] | null) {
+    return visibleGroups(access).find((g) => g.items.some(isCurrent));
 }

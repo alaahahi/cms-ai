@@ -52,6 +52,8 @@ class HandleInertiaRequests extends Middleware
 
                 return ['enabled' => $settings->enabled, 'card' => $settings->card_template, 'booking' => $settings->booking_template, 'doctor' => $settings->doctor_template ?: \App\Models\WaSetting::DOCTOR_TEMPLATE];
             },
+            // صفحات المستخدم المقيّد فقط؛ null يعني بلا قيود
+            'access' => fn () => RestrictUserType::allowed($request->user()),
             'pendingBookings' => fn () => $request->user() ? \App\Models\AppointmentRequest::where('status', 'pending')->count() : 0,
             'flash' => [
                 'message' => session('message'),
