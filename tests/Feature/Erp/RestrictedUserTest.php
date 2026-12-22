@@ -23,9 +23,10 @@ class RestrictedUserTest extends BaselineTestCase
         $this->assertNotNull($clerk->email_verified_at);
         $this->get('/erp/users')->assertOk();
 
-        // الدخول الفعلي بالحساب الجديد
+        // صفحة محفوظة ممنوعة لا توقعه بـ403 بعد الدخول
         auth()->logout();
-        $this->post('/login', ['email' => 'clerk@example.com', 'password' => 'Clerk-2026-ok'])->assertRedirect();
+        $this->get('/erp/sales')->assertRedirect('/login');
+        $this->post('/login', ['email' => 'clerk@example.com', 'password' => 'Clerk-2026-ok'])->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($clerk);
 
         $this->get('/erp/subscriptions')->assertOk()->assertInertia(fn ($page) => $page->where('access.0', 'erp.subscriptions.index'));

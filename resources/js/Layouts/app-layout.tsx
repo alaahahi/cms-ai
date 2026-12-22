@@ -26,6 +26,15 @@ export default function AppLayout({ children }: { children: ReactNode; title?: s
     const group = activeGroup(access);
     const current = group?.items.find(isCurrent);
     const pending = (props as { pendingBookings?: number }).pendingBookings ?? 0;
+    // خروج بتحميل كامل لصفحة الدخول؛ رابط Inertia كان يعرض الصفحة الرئيسية داخل نافذة فوق اللوحة
+    const logout = async () => {
+        const token = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '');
+        try {
+            await fetch(safeRoute('logout'), { method: 'POST', credentials: 'same-origin', headers: { 'X-XSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' } });
+        } finally {
+            window.location.href = safeRoute('login');
+        }
+    };
     const round = 'bg-surface text-ink hover:bg-ink/5 relative grid size-10 shrink-0 place-items-center rounded-full border';
     const tools = (
         <>
@@ -44,10 +53,10 @@ export default function AppLayout({ children }: { children: ReactNode; title?: s
                     <Settings className="size-4" />
                 </Link>
             )}
-            <Link href={safeRoute('logout')} method="post" as="button" aria-label="تسجيل الخروج" title={`${userName} — تسجيل الخروج`} className={cn(round, 'bg-mint text-teal group font-bold')}>
+            <button type="button" onClick={logout} aria-label="تسجيل الخروج" title={`${userName} — تسجيل الخروج`} className={cn(round, 'bg-mint text-teal group font-bold')}>
                 <span className="group-hover:hidden">{userName.slice(0, 1)}</span>
                 <LogOut className="hidden size-4 group-hover:block" />
-            </Link>
+            </button>
         </>
     );
 
@@ -147,10 +156,10 @@ export default function AppLayout({ children }: { children: ReactNode; title?: s
                                 </Link>
                             ))}
                         </nav>
-                        <Link href={safeRoute('logout')} method="post" as="button" className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-red-50 py-3 text-sm font-semibold text-red-700">
+                        <button type="button" onClick={logout} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-red-50 py-3 text-sm font-semibold text-red-700">
                             <LogOut className="size-4" />
                             تسجيل الخروج
-                        </Link>
+                        </button>
                     </aside>
                 </div>
             )}

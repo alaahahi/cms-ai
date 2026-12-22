@@ -40,6 +40,10 @@ class AuthenticatedSessionController extends Controller
         if(!$user_id){
             $request->authenticate();
             $request->session()->regenerate();
+            // المستخدم المقيّد لا يُرسل لصفحة محفوظة قد تكون ممنوعة عليه
+            if (\App\Http\Middleware\RestrictUserType::allowed($request->user())) {
+                $request->session()->forget('url.intended');
+            }
             return redirect()->intended(RouteServiceProvider::HOME);
         }else
 
